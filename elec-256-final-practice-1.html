@@ -93,14 +93,17 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .readout.fault{background:#521313;color:#ffdf6b}
 
 /* interactive operator controls */
-.opgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.opbtn{border:1.5px solid var(--ink);border-radius:5px;padding:7px 8px;cursor:pointer;background:var(--paper);display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;user-select:none;transition:transform .06s,background .1s}
+.opgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.opbtn{border:1.5px solid var(--ink);border-radius:5px;padding:5px 7px;cursor:pointer;background:var(--paper);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;user-select:none;transition:transform .06s,background .1s}
 .opbtn:active,.opbtn.held{transform:translateY(1px);background:var(--paper-2)}
 .opbtn.g{border-color:#1f7a44}.opbtn.g .cap{background:#239c55}
 .opbtn.r{border-color:#b82a23}.opbtn.r .cap{background:#d4322a}
 .opbtn.k{border-color:#2c3238}.opbtn.k .cap{background:#2c3238}
 .opbtn.swon{background:#1b2127;color:#f6f7f5}
-.cap{width:14px;height:14px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.35)}
+.cap{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.35)}
+.swrow{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center}
+.swrow .swlbl{font-family:var(--f-mono);font-size:11.5px;font-weight:600;color:var(--muted)}
+.swrow .seg button{padding:3px 4px;font-size:11.5px}
 
 /* status lamps & relay badges */
 .lampgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -329,13 +332,24 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
     <div class="sec">
       <div class="lbl">Operator Controls <span class="r">or click in 3D</span></div>
       <div class="opgrid">
-        <button class="opbtn g" id="opStart" title="Hold to press PB1 (Green NO)"><span class="cap"></span>PB1 · START</button>
-        <button class="opbtn k" id="opPS" title="Toggle SS3 (NO Pressure Switch)"><span class="cap"></span>P.S. (SS3): <span id="psLbl">OPEN</span></button>
-        <button class="opbtn r" id="opStop" title="Hold to press PB2 (Red NC)"><span class="cap"></span>PB2 · STOP</button>
-        <button class="opbtn k" id="opSS4" title="Toggle SS4 (NO Switch)"><span class="cap"></span>SS4: <span id="ss4Lbl">OPEN</span></button>
+        <button class="opbtn g" id="opPB1" title="Hold to press PB1 (Green NO)"><span class="cap"></span>PB1 · START</button>
+        <button class="opbtn g" id="opPB3" title="Hold to press PB3 (Green NO)"><span class="cap"></span>PB3 · NO</button>
+        <button class="opbtn r" id="opPB2" title="Hold to press PB2 (Red NC)"><span class="cap"></span>PB2 · STOP</button>
+        <button class="opbtn r" id="opPB4" title="Hold to press PB4 (Red NC)"><span class="cap"></span>PB4 · NC</button>
+        <button class="opbtn k" id="opPB5" title="Hold to press PB5 (Black NO/NC)"><span class="cap"></span>PB5 · NO/NC</button>
+        <button class="opbtn k" id="opPB6" title="Hold to press PB6 (Black NO/NC)"><span class="cap"></span>PB6 · NO/NC</button>
       </div>
-      <div class="row small muted" style="justify-content:space-between">
-        <span>Hold START/STOP (or click 3D caps). Click selector knobs to toggle.</span>
+      <div class="swrow">
+        <span class="swlbl">SS1</span>
+        <div class="seg" id="opSS1"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
+      </div>
+      <div class="swrow">
+        <span class="swlbl">SS2</span>
+        <div class="seg" id="opSS2"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
+      </div>
+      <div class="opgrid">
+        <button class="opbtn k" id="opSS3" title="Toggle SS3 (NO Pressure Switch)"><span class="cap"></span>P.S. (SS3): <span id="ss3Lbl">OPEN</span></button>
+        <button class="opbtn k" id="opSS4" title="Toggle SS4 (NO Switch)"><span class="cap"></span>SS4: <span id="ss4Lbl">OPEN</span></button>
       </div>
     </div>
 
@@ -2096,10 +2110,16 @@ function updateHud(){
   $('psToggle').textContent = S.supply.on ? 'Turn 24V supply OFF' : 'Turn 24V supply ON';
   $('psToggle').className = 'btn ' + (S.supply.on ? 'danger' : 'primary');
 
-  $('opStart').classList.toggle('held', S.pb.PB1);
-  $('opStop').classList.toggle('held', S.pb.PB2);
-  $('opPS').classList.toggle('swon', S.sw.SS3);
-  $('psLbl').textContent = S.sw.SS3 ? 'CLOSED' : 'OPEN';
+  ['PB1','PB2','PB3','PB4','PB5','PB6'].forEach(id => {
+    const el = $('op' + id);
+    if(el) el.classList.toggle('held', !!S.pb[id]);
+  });
+  ['SS1','SS2'].forEach(id => {
+    const seg = $('op' + id);
+    if(seg) [...seg.children].forEach(b => b.classList.toggle('on', +b.dataset.p === S.sw[id]));
+  });
+  $('opSS3').classList.toggle('swon', S.sw.SS3);
+  $('ss3Lbl').textContent = S.sw.SS3 ? 'CLOSED' : 'OPEN';
   $('opSS4').classList.toggle('swon', S.sw.SS4);
   $('ss4Lbl').textContent = S.sw.SS4 ? 'CLOSED' : 'OPEN';
 
@@ -2718,9 +2738,14 @@ function bindMomentary(btnId, pbId){
   el.addEventListener('keydown', e => { if(e.key===' '||e.key==='Enter'){ press(e); } });
   el.addEventListener('keyup', e => { if(e.key===' '||e.key==='Enter'){ release(); } });
 }
-bindMomentary('opStart', 'PB1');
-bindMomentary('opStop', 'PB2');
-$('opPS').onclick = () => toggleSwitch('SS3');
+['PB1','PB2','PB3','PB4','PB5','PB6'].forEach(id => bindMomentary('op' + id, id));
+['SS1','SS2'].forEach(id => {
+  [...$('op' + id).children].forEach(b => b.onclick = () => {
+    S.sw[id] = +b.dataset.p;
+    recompute();
+  });
+});
+$('opSS3').onclick = () => toggleSwitch('SS3');
 $('opSS4').onclick = () => toggleSwitch('SS4');
 
 // Camera preset transitions
