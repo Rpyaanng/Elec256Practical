@@ -102,9 +102,8 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .opbtn.swon{background:#1b2127;color:#f6f7f5}
 .opbtn.full{grid-column:1 / -1}
 .cap{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.35)}
-.swrow{display:grid;grid-template-columns:54px 1fr;gap:6px;align-items:center}
-.swrow .swlbl{font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--muted)}
-.swrow .swlbl.hi{color:var(--ink)}
+.swrow{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center}
+.swrow .swlbl{font-family:var(--f-mono);font-size:11.5px;font-weight:600;color:var(--muted)}
 .swrow .seg button{padding:3px 4px;font-size:11.5px}
 
 /* status lamps & relay badges */
@@ -327,26 +326,26 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 
     <div class="sec">
       <div class="lbl">Operator Controls <span class="r">or click in 3D</span></div>
-      <div class="swrow">
-        <span class="swlbl hi">HOA</span>
-        <div class="seg" id="opSS1"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
-      </div>
       <div class="opgrid">
-        <button class="opbtn k full" id="opSS3" title="Toggle SW3 (Maintained Switch)"><span class="cap"></span>SW3 (SS3): <span id="ss3Lbl">CLOSED</span></button>
-        <button class="opbtn k" id="opSS4" title="Toggle FS2 (NC Float Switch)"><span class="cap"></span>FS2 (NC): <span id="ss4Lbl">CLOSED</span></button>
-        <button class="opbtn k" id="opSS5" title="Toggle PS4 (NO Pressure Switch)"><span class="cap"></span>PS4 (NO): <span id="ss5Lbl">OPEN</span></button>
+        <button class="opbtn g" id="opPB1" title="Hold to press PB1 (Green NO)"><span class="cap"></span>PB1 · START</button>
+        <button class="opbtn g" id="opPB3" title="Hold to press PB3 (Green NO)"><span class="cap"></span>PB3 · NO</button>
+        <button class="opbtn r" id="opPB2" title="Hold to press PB2 (Red NC)"><span class="cap"></span>PB2 · STOP</button>
+        <button class="opbtn r" id="opPB4" title="Hold to press PB4 (Red NC)"><span class="cap"></span>PB4 · NC</button>
+        <button class="opbtn k" id="opPB5" title="Hold to press PB5 (Black NO/NC)"><span class="cap"></span>PB5 · NO/NC</button>
+        <button class="opbtn k" id="opPB6" title="Hold to press PB6 (Black NO/NC)"><span class="cap"></span>PB6 · NO/NC</button>
+      </div>
+      <div class="swrow">
+        <span class="swlbl">SS1</span>
+        <div class="seg" id="opSS1"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
       </div>
       <div class="swrow">
         <span class="swlbl">SS2</span>
         <div class="seg" id="opSS2"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
       </div>
       <div class="opgrid">
-        <button class="opbtn g" id="opPB1" title="Hold to press PB1 (Green NO)"><span class="cap"></span>PB1 · NO</button>
-        <button class="opbtn g" id="opPB3" title="Hold to press PB3 (Green NO)"><span class="cap"></span>PB3 · NO</button>
-        <button class="opbtn r" id="opPB2" title="Hold to press PB2 (Red NC)"><span class="cap"></span>PB2 · NC</button>
-        <button class="opbtn r" id="opPB4" title="Hold to press PB4 (Red NC)"><span class="cap"></span>PB4 · NC</button>
-        <button class="opbtn k" id="opPB5" title="Hold to press PB5 (Black NO/NC)"><span class="cap"></span>PB5 · NO/NC</button>
-        <button class="opbtn k" id="opPB6" title="Hold to press PB6 (Black NO/NC)"><span class="cap"></span>PB6 · NO/NC</button>
+        <button class="opbtn k" id="opSS3" title="Toggle SS3 (SW3 Maintained Switch)"><span class="cap"></span>SW3 (SS3): <span id="ss3Lbl">CLOSED</span></button>
+        <button class="opbtn k" id="opSS4" title="Toggle SS4 (FS2 Float Switch)"><span class="cap"></span>FS2 (SS4): <span id="ss4Lbl">CLOSED</span></button>
+        <button class="opbtn k full" id="opSS5" title="Toggle SS5 (PS4 Pressure Switch)"><span class="cap"></span>PS4 (SS5): <span id="ss5Lbl">OPEN</span></button>
       </div>
     </div>
 
@@ -913,43 +912,44 @@ function drawPBPanel(){
   ctx.fillStyle = '#1b1d20'; ctx.fillRect(0, 0, c.width, c.height);
   ctx.strokeStyle = '#383d42'; ctx.lineWidth = 4; ctx.strokeRect(10, 10, c.width-20, c.height-20);
 
-  // Red plates for SS1 (H.O.A.) and SS2
+  // Red plates for SS1 and SS2
   [9.25, 7.60].forEach((sy, idx) => {
     const rx = px(1.62), ry = py(sy + 0.66), rw = 204, rh = 112;
-    ctx.fillStyle = idx===0 ? '#c93832' : '#8c312e'; ctx.fillRect(rx, ry, rw, rh);
+    ctx.fillStyle = '#b93632'; ctx.fillRect(rx, ry, rw, rh);
     ctx.fillStyle = '#f4f4f2'; ctx.font = '700 17px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('HAND', px(1.98), py(sy+0.42));
     ctx.fillText('COM',  px(2.65), py(sy+0.42));
     ctx.fillText('AUTO', px(3.32), py(sy+0.42));
     drawContactH(ctx, px(2.14), px(2.50), py(sy), false, '#fff');
     drawContactH(ctx, px(2.80), px(3.16), py(sy), false, '#fff');
-    ctx.fillStyle = idx===0 ? '#ffd34d' : '#c0c7ce'; ctx.font = '700 16px "Barlow Condensed", sans-serif';
+    ctx.fillStyle = '#d5dae0'; ctx.font = '600 16px "Barlow Condensed", sans-serif';
     ctx.fillText('HAND  OFF  AUTO', px(0.95), py(sy+0.64));
-    ctx.fillStyle = idx===0 ? '#ffd34d' : '#8b959e'; ctx.font = '700 15px "IBM Plex Mono", monospace';
-    ctx.fillText(idx===0 ? 'H.O.A.' : 'SS2', px(0.95), py(sy-0.70));
+    ctx.fillStyle = '#8b959e'; ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.fillText(`SS${idx+1}`, px(0.95), py(sy-0.70));
   });
 
-  // SW3 (Maintained), FS2 (Float), PS4 (Pressure)
+  // SS3 (SW3), SS4 (FS2), SS5 (PS4)
   const swDefs = [
-    {y:5.95, tag:'SS3 · SW3 (Maint.)', sub:'SW3', col:'#ffd34d'},
-    {y:4.30, tag:'SS4 · FS2 (Float)',  sub:'FS2', col:'#ffd34d'},
-    {y:2.55, tag:'SS5 · PS4 (Press.)', sub:'PS4', col:'#ffd34d'}
+    {y:5.95, tag:'SS3 · SW3', sub:'SS3'},
+    {y:4.30, tag:'SS4 · FS2', sub:'SS4'},
+    {y:2.55, tag:'SS5 · PS4', sub:'SS5'}
   ];
   swDefs.forEach(s => {
     drawContactH(ctx, px(2.30), px(3.00), py(s.y), false);
-    ctx.fillStyle = s.col;
+    ctx.fillStyle = '#ffd34d';
     ctx.font = '700 19px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.tag, px(2.65), py(s.y+0.48));
-    ctx.fillStyle = s.col; ctx.font = '700 15px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#9aa4ad'; ctx.font = '600 15px "IBM Plex Mono", monospace';
     ctx.fillText(s.sub, px(0.95), py(s.y-0.70));
   });
 
   // Pushbutton symbols & labels
   PB_DEFS.forEach(p => {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#8b959e';
-    ctx.font = '700 18px "Barlow Condensed", sans-serif';
-    ctx.fillText(p.id, px(-0.60), py(p.y + (p.type==='BOTH'?0.66:0.46)));
+    ctx.fillStyle = p.id==='PB1' ? '#6be897' : p.id==='PB2' ? '#ff7d75' : '#9aa4ad';
+    ctx.font = '700 19px "Barlow Condensed", sans-serif';
+    const lbl = p.id==='PB1' ? 'PB1 · START' : p.id==='PB2' ? 'PB2 · STOP' : p.id;
+    ctx.fillText(lbl, px(-0.60), py(p.y + (p.type==='BOTH'?0.66:0.46)));
     if(p.type === 'NO') drawContactH(ctx, px(-0.96), px(-0.24), py(p.y), false);
     else if(p.type === 'NC') drawContactH(ctx, px(-0.96), px(-0.24), py(p.y), true);
     else {
@@ -1004,10 +1004,10 @@ function drawRLFace(){
     ctx.beginPath(); ctx.moveTo(px(dx), 12); ctx.lineTo(px(dx), c.height-12); ctx.stroke();
   });
 
-  [{name:'CRA (CR1)', cx:-4.95, hi:true}, {name:'CR2', cx:-2.45, hi:false}].forEach(r => {
-    ctx.fillStyle = r.hi ? '#ffd34d' : '#c5ccd2';
+  [{name:'CR1', cx:-4.95}, {name:'CR2', cx:-2.45}].forEach(r => {
+    ctx.fillStyle = '#edf0ee';
     ctx.font = '700 24px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`RELAY · ${r.name}`, px(r.cx), py(3.05));
+    ctx.fillText(`CONTROL RELAY · ${r.name}`, px(r.cx), py(3.05));
     ctx.font = '600 18px "IBM Plex Mono", monospace';
     ctx.fillStyle = '#d4d9dd';
     ctx.fillText('24VDC', px(r.cx), py(7.52));
