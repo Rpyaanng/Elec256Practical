@@ -332,7 +332,7 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
         <div class="seg" id="opSS1"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
       </div>
       <div class="opgrid">
-        <button class="opbtn r full" id="opSS3" title="Toggle SW3 (Master Disconnect Switch)"><span class="cap"></span>SW3 (Master): <span id="ss3Lbl">CLOSED</span></button>
+        <button class="opbtn k full" id="opSS3" title="Toggle SW3 (Maintained Switch)"><span class="cap"></span>SW3 (SS3): <span id="ss3Lbl">CLOSED</span></button>
         <button class="opbtn k" id="opSS4" title="Toggle FS2 (NC Float Switch)"><span class="cap"></span>FS2 (NC): <span id="ss4Lbl">CLOSED</span></button>
         <button class="opbtn k" id="opSS5" title="Toggle PS4 (NO Pressure Switch)"><span class="cap"></span>PS4 (NO): <span id="ss5Lbl">OPEN</span></button>
       </div>
@@ -666,10 +666,10 @@ addJack('SS2_H', 'SS2 HAND (NO)', PB_PANEL, new THREE.Vector3(1.98, 7.60, PBD/2)
 addJack('SS2_C', 'SS2 COM', PB_PANEL, new THREE.Vector3(2.65, 7.60, PBD/2), FZ, 0xeef0ee);
 addJack('SS2_A', 'SS2 AUTO (NO)', PB_PANEL, new THREE.Vector3(3.32, 7.60, PBD/2), FZ, 0xdcb22a);
 
-// SW3: Maintained Master Disconnect Switch
-addSelector3D('SS3', 0.95, 5.95, false, 0x9c231e);
-addJack('SS3_a', 'SW3 (Master Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 5.95, PBD/2), FZ, 0xc42f27);
-addJack('SS3_b', 'SW3 (Master Switch) right', PB_PANEL, new THREE.Vector3(3.18, 5.95, PBD/2), FZ, 0xc42f27);
+// SW3: Maintained Switch
+addSelector3D('SS3', 0.95, 5.95, false);
+addJack('SS3_a', 'SS3 · SW3 (Maintained) left',  PB_PANEL, new THREE.Vector3(2.12, 5.95, PBD/2), FZ, 0xdcb22a);
+addJack('SS3_b', 'SS3 · SW3 (Maintained) right', PB_PANEL, new THREE.Vector3(3.18, 5.95, PBD/2), FZ, 0xdcb22a);
 
 // FS2: Normally Closed Float Switch
 addSelector3D('SS4', 0.95, 4.30, false);
@@ -929,25 +929,14 @@ function drawPBPanel(){
     ctx.fillText(idx===0 ? 'H.O.A.' : 'SS2', px(0.95), py(sy-0.70));
   });
 
-  // SW3 (Master), FS2 (NC Float), PS4 (NO Pressure)
+  // SW3 (Maintained), FS2 (NC Float), PS4 (NO Pressure)
   const swDefs = [
-    {y:5.95, tag:'SW3 · MASTER', sub:'SW3', nc:false, col:'#ff8a80', isMaster:true},
-    {y:4.30, tag:'FS2 · FLOAT (NC)', sub:'FS2', nc:true, col:'#ffd34d', isMaster:false},
-    {y:2.55, tag:'PS4 · PRESS (NO)', sub:'PS4', nc:false, col:'#ffd34d', isMaster:false}
+    {y:5.95, tag:'SS3 · SW3 (Maint.)', sub:'SW3', nc:false, col:'#ffd34d'},
+    {y:4.30, tag:'FS2 · FLOAT (NC)', sub:'FS2', nc:true, col:'#ffd34d'},
+    {y:2.55, tag:'PS4 · PRESS (NO)', sub:'PS4', nc:false, col:'#ffd34d'}
   ];
   swDefs.forEach(s => {
-    if(s.isMaster){
-      // Single-pole maintained switch graphic
-      const x1 = px(2.30), x2 = px(3.00), ym = py(s.y);
-      ctx.strokeStyle = '#ff9a91'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x1, ym); ctx.lineTo(x1+14, ym);
-      ctx.moveTo(x2-14, ym); ctx.lineTo(x2, ym);
-      ctx.moveTo(x1+14, ym); ctx.lineTo(x2-14, ym-14);
-      ctx.stroke();
-    } else {
-      drawContactH(ctx, px(2.30), px(3.00), py(s.y), s.nc);
-    }
+    drawContactH(ctx, px(2.30), px(3.00), py(s.y), s.nc);
     ctx.fillStyle = s.col;
     ctx.font = '700 19px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.tag, px(2.65), py(s.y+0.48));
@@ -1913,7 +1902,7 @@ const PSTEPS = [
   {
     t: 'Meet the H.O.A. relay bench',
     body: () => `<p>Drag to orbit, scroll to zoom, and use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (<kbd>Q</kbd>/<kbd>E</kbd> down/up) or the <b>Bench / Switches / Relays / Lights</b> view buttons in the top bar.</p>
-      <p><b>Left panel:</b> <b>H.O.A.</b> 3-position selector (SS1), master switch <b>SW3</b> (red knob, starts CLOSED), N.C. float switch <b>FS2</b> (starts CLOSED), and N.O. pressure switch <b>PS4</b> (starts OPEN).<br>
+      <p><b>Left panel:</b> <b>H.O.A.</b> 3-position selector (SS1), maintained switch <b>SW3</b> (SS3, starts CLOSED), N.C. float switch <b>FS2</b> (starts CLOSED), and N.O. pressure switch <b>PS4</b> (starts OPEN).<br>
       <b>Middle:</b> 24V DC power supply (keep it <b>OFF</b> while wiring!).<br>
       <b>Right console:</b> Control Relay <b>CRA (CR1)</b> and the 24V LED pilot lights (Green &amp; Red).</p>
       <p class="hint">Keys: <kbd>1</kbd>–<kbd>5</kbd> lead colour, <kbd>L</kbd> lead tool, <kbd>X</kbd> remove tool, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Esc</kbd> cancel.</p>`,
@@ -2582,7 +2571,7 @@ function toggleSwitch(id){
     toast(`${id === 'SS1' ? 'H.O.A. (SS1)' : id} → ${nm}`);
   } else {
     S.sw[id] = !S.sw[id];
-    const lbl = id === 'SS3' ? 'SW3 (Master)' : id === 'SS4' ? 'FS2 (NC Float)' : id === 'SS5' ? 'PS4 (NO Press.)' : id;
+    const lbl = id === 'SS3' ? 'SW3 (SS3)' : id === 'SS4' ? 'FS2 (NC Float)' : id === 'SS5' ? 'PS4 (NO Press.)' : id;
     toast(`${lbl} → ${S.sw[id] ? 'CLOSED' : 'OPEN'}`);
   }
   recompute();
@@ -2642,7 +2631,7 @@ renderer.domElement.addEventListener('pointermove', e => {
     const u = o.userData;
     if(u.pb){ txt = `${u.pb} pushbutton (press & hold)`; cur = 'pointer'; }
     else if(u.sw){
-      const names = {SS1:'H.O.A. (SS1) 3-pos selector', SS2:'SS2 3-pos selector', SS3:'SW3 · Master Disconnect Switch', SS4:'FS2 · NC Float Switch', SS5:'PS4 · NO Pressure Switch'};
+      const names = {SS1:'H.O.A. (SS1) 3-pos selector', SS2:'SS2 3-pos selector', SS3:'SS3 · SW3 (Maintained Switch)', SS4:'FS2 · NC Float Switch', SS5:'PS4 · NO Pressure Switch'};
       txt = `${names[u.sw] || u.sw} (click to toggle)`; cur = 'pointer';
     }
     else if(u.psSwitch){ txt = '24V Power Supply switch'; cur = 'pointer'; }
