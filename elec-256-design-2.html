@@ -1582,18 +1582,24 @@ function drawMiniSym(opt, cx, cy, isMini=false){
       ${isMini?'':`<text x="${cx}" y="${cy-11}" class="pin" text-anchor="middle" fill="${col}">SW3</text>`}`;
   }
   if(opt.sym === 'hoa'){
-    const dy = isMini ? 9 : 22;
-    const xL = cx - (isMini ? 16 : 18), xR = cx + (isMini ? 14 : 16);
-    const yT = cy - (isMini ? 8 : 20), yB = cy + (isMini ? 8 : 24);
-    const yM = (yT + yB) / 2;
-    return `${g0}<line x1="${cx-24}" y1="${yT}" x2="${xL-2}" y2="${yT}"/><line x1="${xR+2}" y1="${yT}" x2="${cx+24}" y2="${yT}"/>
-      <line x1="${xR+2}" y1="${yB}" x2="${cx+24}" y2="${yB}"/>
+    const xL = cx - (isMini ? 9 : 10), xR = cx + (isMini ? 11 : 12);
+    const yT = cy - (isMini ? 7 : 20), yB = cy + (isMini ? 9 : 24);
+    const xDrop = xL - (isMini ? 7 : 8);
+    const xM = (xL + xR) / 2;
+    const yBar = isMini ? (yB - 5) : (yB - 11);
+    const yArrTop = isMini ? (yT - 8) : (yT - 13);
+    const yArrBase = yArrTop + (isMini ? 5 : 6.5);
+    const aw = isMini ? 3 : 3.8;
+    return `${g0}<line x1="${cx-25}" y1="${yT}" x2="${xL-2.2}" y2="${yT}"/>
+      <polyline points="${xDrop},${yT} ${xDrop},${yB} ${xL-2.2},${yB}"/>
+      <line x1="${xR+2.2}" y1="${yT}" x2="${cx+25}" y2="${yT}"/>
+      <line x1="${xR+2.2}" y1="${yB}" x2="${cx+25}" y2="${yB}"/>
       <circle cx="${xL}" cy="${yT}" r="2.2" fill="#fff"/><circle cx="${xR}" cy="${yT}" r="2.2" fill="#fff"/>
-      <circle cx="${xR}" cy="${yB}" r="2.2" fill="#fff"/>
-      <line x1="${xL}" y1="${yT}" x2="${xR-2}" y2="${yT-3}"/>
-      <line x1="${cx-2}" y1="${yT-1}" x2="${cx-2}" y2="${yM+2}"/>
-      <line x1="${cx-9}" y1="${yM+2}" x2="${cx+5}" y2="${yM+2}"/></g>
-      ${isMini?'':`<text x="${cx}" y="${yT-9}" class="pin" text-anchor="middle" fill="${col}">HOA</text>`}`;
+      <circle cx="${xL}" cy="${yB}" r="2.2" fill="#fff"/><circle cx="${xR}" cy="${yB}" r="2.2" fill="#fff"/>
+      <line x1="${xL+1}" y1="${yBar}" x2="${xR-1}" y2="${yBar}"/>
+      <line x1="${xM}" y1="${yBar}" x2="${xM}" y2="${yArrBase}"/>
+      <polygon points="${xM},${yArrTop} ${xM-aw},${yArrBase} ${xM+aw},${yArrBase}" fill="${col}"/></g>
+      ${isMini?'':`<text x="${xM+13}" y="${yArrTop+5}" class="pin" text-anchor="start" fill="${col}">HOA</text>`}`;
   }
   if(opt.sym === 'pb_nc'){
     return `${g0}<line x1="${cx-20}" y1="${cy}" x2="${cx-11}" y2="${cy}"/><line x1="${cx+11}" y1="${cy}" x2="${cx+20}" y2="${cy}"/>
@@ -1726,16 +1732,17 @@ function ladderSVG(){
     <line id="sv_bus2" x1="64" y1="40" x2="64" y2="132" class="w"/>
     <line id="sv_bus3" x1="64" y1="132" x2="64" y2="184" class="w"/>
 
-    <!-- H.O.A. selector switch (COM=88, HAND=112 y40, AUTO=112 y78) -->
-    <circle cx="88" cy="40" r="2.2" class="dev"/>
-    <circle cx="112" cy="40" r="2.2" class="dev"/>
-    <circle cx="112" cy="78" r="2.2" class="dev"/>
-    <line id="sv_hoaarm" x1="88" y1="40" x2="110" y2="37" class="w"/>
-    <line x1="99" y1="39" x2="99" y2="57" class="w"/>
-    <line x1="93" y1="57" x2="105" y2="57" class="w"/>
-    <text x="99" y="29" class="pin" text-anchor="middle">HOA</text>
-    <text x="115" y="34" class="pin">H</text>
-    <text x="115" y="72" class="pin">A</text>
+    <!-- H.O.A. selector switch (two stacked contact pairs + inverted-T upward arrow) -->
+    <polyline id="sv_hoacom" points="78,40 78,78 86,78" class="w"/>
+    <circle cx="78" cy="40" r="2.1" fill="#1b2127"/>
+    <circle cx="88" cy="40" r="2.2" class="dev"/><circle cx="112" cy="40" r="2.2" class="dev"/>
+    <circle cx="88" cy="78" r="2.2" class="dev"/><circle cx="112" cy="78" r="2.2" class="dev"/>
+    <line x1="90" y1="64" x2="110" y2="64" class="w"/>
+    <line x1="100" y1="64" x2="100" y2="27" class="w"/>
+    <polygon points="100,20 96.5,27 103.5,27" fill="#1b2127"/>
+    <text x="100" y="16" class="pin" text-anchor="middle">HOA</text>
+    <text x="116" y="34" class="pin">H</text>
+    <text x="116" y="72" class="pin">A</text>
 
     <!-- HAND path -> junction before FS2 -->
     <line id="sv_hand" x1="114" y1="40" x2="196" y2="40" class="w"/>
@@ -1797,6 +1804,7 @@ function wiredSegmentMap(){
   return {
     sv_sw3a: !!swIn,
     sv_bus1: !!(swOut && same(swOut, 'SS1_C')),
+    sv_hoacom: !!(swOut && same(swOut, 'SS1_C')),
     sv_hand: !!fsIn,
     sv_cra_in: !!(fsOut && same(fsOut, 'CR1_+')),
     sv_l2_cra: same('CR1_-', 'PS-'),
@@ -1860,6 +1868,7 @@ function updateLiveSchem(){
   hot('sv_l1_top', pwr);
   hot('sv_sw3a', pwr);
   hot('sv_bus1', busHot);
+  hot('sv_hoacom', busHot);
   hot('sv_bus2', busHot);
   hot('sv_bus3', busHot);
   hot('sv_hand', busHot && hoa === -1);
@@ -1930,7 +1939,7 @@ const PSTEPS = [
     t: 'SW3 → H.O.A. (HAND) → FS2 → CRA',
     sections: [
       {color:'#d93829', text:'<b>Red lead:</b> Supply +24V → <b>SW3 left</b>', jacks:['PS+','SS3_a'], svg:['sv_sw3a'], done:()=>(same('PS+','SS3_a')||same('PS+','SS3_b'))&&S.leads.filter(L=>L.a==='PS+'||L.b==='PS+').every(L=>L.color==='red')},
-      {color:'#d97706', text:'<b>SW3 right</b> → <b>H.O.A. (SS1) COM</b> (white)', jacks:['SS3_b','SS1_C'], svg:['sv_bus1']},
+      {color:'#d97706', text:'<b>SW3 right</b> → <b>H.O.A. (SS1) COM</b> (white)', jacks:['SS3_b','SS1_C'], svg:['sv_bus1','sv_hoacom']},
       {color:'#2563eb', text:'<b>H.O.A. HAND</b> → <b>FS2 (NC Float) left</b>', jacks:['SS1_H','SS4_a'], svg:['sv_hand']},
       {color:'#9333ea', text:'<b>FS2 right</b> → <b>CRA Coil + (red pin 2)</b>', jacks:['SS4_b','CR1_+'], svg:['sv_cra_in']},
       {color:'#4f46e5', text:'<b>Black lead:</b> <b>CRA Coil − (pin 10)</b> → <b>Supply −0V</b>', jacks:['CR1_-','PS-'], svg:['sv_l2_cra'], done:()=>same('CR1_-','PS-')&&S.leads.filter(L=>L.a==='PS-'||L.b==='PS-').every(L=>L.color==='black')}
@@ -2824,11 +2833,13 @@ function progressiveLadderSVG(stepIdx){
       .g.old line,.g.old polyline,.g.old path,.g.old polygon{stroke:#1b2127;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
       .g.old circle.node{fill:#fff;stroke:#1b2127;stroke-width:2}
       .g.old circle.dot{fill:#1b2127}
+      .g.old polygon.arr{fill:#1b2127;stroke:none}
       .g.old text{fill:#1b2127}
       .g.old text.pin{fill:#5b6670}
       .g.new line,.g.new polyline,.g.new path,.g.new polygon{stroke:#2563eb;stroke-width:2.8;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(37,99,235,.45))}
       .g.new circle.node{fill:#eef4ff;stroke:#2563eb;stroke-width:2.5}
       .g.new circle.dot{fill:#2563eb}
+      .g.new polygon.arr{fill:#2563eb;stroke:none}
       .g.new text{fill:#1d4ed8;font-weight:700}
       .g.new text.pin{fill:#2563eb;font-weight:700}
       .g.new .seq{opacity:0;animation:seqin .45s ease-out var(--d,0s) forwards}
@@ -2871,13 +2882,14 @@ function progressiveLadderSVG(stepIdx){
     <g class="g ${cls(2)}${chk?' sweep':''}" style="${chk?'--sd:0.30s':''}">
       <g class="seq" style="--d:0.08s">
         <line x1="86" y1="52" x2="108" y2="52"/>
-        <circle cx="110" cy="52" r="2.6" class="node"/>
-        <circle cx="138" cy="52" r="2.6" class="node"/>
-        <circle cx="138" cy="96" r="2.6" class="node"/>
-        <line x1="110" y1="52" x2="136" y2="48"/>
-        <line x1="123" y1="50" x2="123" y2="74"/>
-        <line x1="115" y1="74" x2="131" y2="74"/>
-        <text x="123" y="38" class="pin" text-anchor="middle">H.O.A.</text>
+        <circle cx="98" cy="52" r="2.6" class="dot"/>
+        <polyline points="98,52 98,96 108,96"/>
+        <circle cx="110" cy="52" r="2.6" class="node"/><circle cx="138" cy="52" r="2.6" class="node"/>
+        <circle cx="110" cy="96" r="2.6" class="node"/><circle cx="138" cy="96" r="2.6" class="node"/>
+        <line x1="112" y1="80" x2="136" y2="80"/>
+        <line x1="124" y1="80" x2="124" y2="35"/>
+        <polygon points="124,26 119.5,36 128.5,36" class="arr"/>
+        <text x="124" y="21" class="pin" text-anchor="middle">H.O.A.</text>
         <text x="143" y="45" class="pin">HAND</text>
         <text x="143" y="90" class="pin">AUTO</text>
       </g>
