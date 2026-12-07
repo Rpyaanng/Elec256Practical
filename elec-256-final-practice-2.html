@@ -664,8 +664,8 @@ addJack('SS2_C', 'SS2 COM', PB_PANEL, new THREE.Vector3(2.65, 7.60, PBD/2), FZ, 
 addJack('SS2_A', 'SS2 AUTO (NO)', PB_PANEL, new THREE.Vector3(3.32, 7.60, PBD/2), FZ, 0xdcb22a);
 
 addSelector3D('SS3', 0.95, 5.95, false);
-addJack('SS3_a', 'SS3 · Temp Switch (T.S. NC) left', PB_PANEL, new THREE.Vector3(2.12, 5.95, PBD/2), FZ, 0x1d1f22);
-addJack('SS3_b', 'SS3 · Temp Switch (T.S. NC) right', PB_PANEL, new THREE.Vector3(3.18, 5.95, PBD/2), FZ, 0x1d1f22);
+addJack('SS3_a', 'SS3 · Temp Switch (T.S.) left', PB_PANEL, new THREE.Vector3(2.12, 5.95, PBD/2), FZ, 0xdcb22a);
+addJack('SS3_b', 'SS3 · Temp Switch (T.S.) right', PB_PANEL, new THREE.Vector3(3.18, 5.95, PBD/2), FZ, 0xdcb22a);
 
 addSelector3D('SS4', 0.95, 4.30, false);
 addJack('SS4_a', 'SS4 (2-pos NO) left', PB_PANEL, new THREE.Vector3(2.12, 4.30, PBD/2), FZ, 0xdcb22a);
@@ -919,12 +919,12 @@ function drawPBPanel(){
     ctx.fillText(`SS${idx+1}`, px(0.95), py(sy-0.70));
   });
 
-  // SS3 (T.S. NC) & SS4 (NO)
+  // SS3 (T.S.) & SS4
   [5.95, 4.30].forEach((sy, idx) => {
-    drawContactH(ctx, px(2.30), px(3.00), py(sy), idx===0);
+    drawContactH(ctx, px(2.30), px(3.00), py(sy), false);
     ctx.fillStyle = idx===0 ? '#ffd34d' : '#9aa4ad';
     ctx.font = '700 19px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(idx===0 ? 'SS3 · T.S. (NC)' : 'SS4 (NO)', px(2.65), py(sy+0.48));
+    ctx.fillText(idx===0 ? 'SS3 · T.S.' : 'SS4 (NO)', px(2.65), py(sy+0.48));
     ctx.fillStyle = '#9aa4ad'; ctx.font = '600 15px "IBM Plex Mono", monospace';
     ctx.fillText(`SS${idx+3}`, px(0.95), py(sy-0.70));
   });

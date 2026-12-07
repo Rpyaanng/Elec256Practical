@@ -671,10 +671,10 @@ addSelector3D('SS3', 0.95, 5.95, false);
 addJack('SS3_a', 'SS3 · SW3 (Maintained) left',  PB_PANEL, new THREE.Vector3(2.12, 5.95, PBD/2), FZ, 0xdcb22a);
 addJack('SS3_b', 'SS3 · SW3 (Maintained) right', PB_PANEL, new THREE.Vector3(3.18, 5.95, PBD/2), FZ, 0xdcb22a);
 
-// FS2: Normally Closed Float Switch
+// FS2: Float Switch
 addSelector3D('SS4', 0.95, 4.30, false);
-addJack('SS4_a', 'FS2 (NC Float Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 4.30, PBD/2), FZ, 0x1d1f22);
-addJack('SS4_b', 'FS2 (NC Float Switch) right', PB_PANEL, new THREE.Vector3(3.18, 4.30, PBD/2), FZ, 0x1d1f22);
+addJack('SS4_a', 'SS4 · FS2 (Float Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 4.30, PBD/2), FZ, 0xdcb22a);
+addJack('SS4_b', 'SS4 · FS2 (Float Switch) right', PB_PANEL, new THREE.Vector3(3.18, 4.30, PBD/2), FZ, 0xdcb22a);
 
 // PS4: Normally Open Pressure Switch
 addSelector3D('SS5', 0.95, 2.55, false);
@@ -929,14 +929,14 @@ function drawPBPanel(){
     ctx.fillText(idx===0 ? 'H.O.A.' : 'SS2', px(0.95), py(sy-0.70));
   });
 
-  // SW3 (Maintained), FS2 (NC Float), PS4 (NO Pressure)
+  // SW3 (Maintained), FS2 (Float), PS4 (Pressure)
   const swDefs = [
-    {y:5.95, tag:'SS3 · SW3 (Maint.)', sub:'SW3', nc:false, col:'#ffd34d'},
-    {y:4.30, tag:'FS2 · FLOAT (NC)', sub:'FS2', nc:true, col:'#ffd34d'},
-    {y:2.55, tag:'PS4 · PRESS (NO)', sub:'PS4', nc:false, col:'#ffd34d'}
+    {y:5.95, tag:'SS3 · SW3 (Maint.)', sub:'SW3', col:'#ffd34d'},
+    {y:4.30, tag:'SS4 · FS2 (Float)',  sub:'FS2', col:'#ffd34d'},
+    {y:2.55, tag:'SS5 · PS4 (Press.)', sub:'PS4', col:'#ffd34d'}
   ];
   swDefs.forEach(s => {
-    drawContactH(ctx, px(2.30), px(3.00), py(s.y), s.nc);
+    drawContactH(ctx, px(2.30), px(3.00), py(s.y), false);
     ctx.fillStyle = s.col;
     ctx.font = '700 19px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.tag, px(2.65), py(s.y+0.48));
