@@ -345,7 +345,6 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
       <div class="opgrid">
         <button class="opbtn k" id="opSS3" title="Toggle SS3 (SW3 Maintained Switch)"><span class="cap"></span>SW3 (SS3): <span id="ss3Lbl">CLOSED</span></button>
         <button class="opbtn k" id="opSS4" title="Toggle SS4 (FS2 Float Switch)"><span class="cap"></span>FS2 (SS4): <span id="ss4Lbl">CLOSED</span></button>
-        <button class="opbtn k full" id="opSS5" title="Toggle SS5 (PS4 Pressure Switch)"><span class="cap"></span>PS4 (SS5): <span id="ss5Lbl">OPEN</span></button>
       </div>
     </div>
 
@@ -460,9 +459,9 @@ const S = {
   supply: {on: false},
   tool: 'lead', color: 'red', pending: null,
   // interactive switches / buttons
-  // SS1 = H.O.A. (-1=HAND, 0=OFF, 1=AUTO); SS3 = SW3 master (CLOSED); SS4 = FS2 NC float (CLOSED); SS5 = PS4 NO press (OPEN)
+  // SS1 = H.O.A. (-1=HAND, 0=OFF, 1=AUTO); SS2 = PS4 (0=OPEN, 1=AUTO/CLOSED); SS3 = SW3 (CLOSED); SS4 = FS2 (CLOSED)
   pb: {PB1:false, PB2:false, PB3:false, PB4:false, PB5:false, PB6:false},
-  sw: {SS1:0, SS2:0, SS3:true, SS4:true, SS5:false},
+  sw: {SS1:0, SS2:0, SS3:true, SS4:true},
   // relay energized state
   relays: {CR1:false, CR2:false, TR1:false, TR2:false, SSR:false},
   timerStart: {TR1:null, TR2:null},
@@ -674,11 +673,6 @@ addJack('SS3_b', 'SS3 · SW3 (Maintained) right', PB_PANEL, new THREE.Vector3(3.
 addSelector3D('SS4', 0.95, 4.30, false);
 addJack('SS4_a', 'SS4 · FS2 (Float Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 4.30, PBD/2), FZ, 0xdcb22a);
 addJack('SS4_b', 'SS4 · FS2 (Float Switch) right', PB_PANEL, new THREE.Vector3(3.18, 4.30, PBD/2), FZ, 0xdcb22a);
-
-// PS4: Normally Open Pressure Switch
-addSelector3D('SS5', 0.95, 2.55, false);
-addJack('SS5_a', 'PS4 (NO Pressure Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 2.55, PBD/2), FZ, 0xdcb22a);
-addJack('SS5_b', 'PS4 (NO Pressure Switch) right', PB_PANEL, new THREE.Vector3(3.18, 2.55, PBD/2), FZ, 0xdcb22a);
 
 // ---- 2. MIDDLE STATION: 24V DC Power Supply ----
 const PS_PANEL = new THREE.Group();
@@ -928,19 +922,14 @@ function drawPBPanel(){
     ctx.fillText(`SS${idx+1}`, px(0.95), py(sy-0.70));
   });
 
-  // SS3 (SW3), SS4 (FS2), SS5 (PS4)
-  const swDefs = [
-    {y:5.95, tag:'SS3 · SW3', sub:'SS3'},
-    {y:4.30, tag:'SS4 · FS2', sub:'SS4'},
-    {y:2.55, tag:'SS5 · PS4', sub:'SS5'}
-  ];
-  swDefs.forEach(s => {
-    drawContactH(ctx, px(2.30), px(3.00), py(s.y), false);
+  // SS3 (SW3) & SS4 (FS2)
+  [5.95, 4.30].forEach((sy, idx) => {
+    drawContactH(ctx, px(2.30), px(3.00), py(sy), false);
     ctx.fillStyle = '#ffd34d';
     ctx.font = '700 19px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(s.tag, px(2.65), py(s.y+0.48));
+    ctx.fillText(idx===0 ? 'SS3 · SW3' : 'SS4 · FS2', px(2.65), py(sy+0.48));
     ctx.fillStyle = '#9aa4ad'; ctx.font = '600 15px "IBM Plex Mono", monospace';
-    ctx.fillText(s.sub, px(0.95), py(s.y-0.70));
+    ctx.fillText(`SS${idx+3}`, px(0.95), py(sy-0.70));
   });
 
   // Pushbutton symbols & labels
@@ -1209,7 +1198,6 @@ function solveOnce(state){
   if(state.sw.SS2 ===  1) st('SS2_A', 'SS2_C', Y_WIRE);
   if(state.sw.SS3) st('SS3_a', 'SS3_b', Y_WIRE);
   if(state.sw.SS4) st('SS4_a', 'SS4_b', Y_WIRE);
-  if(state.sw.SS5) st('SS5_a', 'SS5_b', Y_WIRE);
 
   ['CR1', 'CR2'].forEach(r => {
     KRPA_POLES.forEach(p => {
@@ -1364,9 +1352,12 @@ function update3DStates(){
 // ================= automated functional & wiring grader =================
 function detectDevices(){
   const connected = id => S.leads.some(L => L.a === id || L.b === id);
-  const hoaId = ['SS1', 'SS2'].find(s => connected(s+'_C') || connected(s+'_H') || connected(s+'_A')) || 'SS1';
+  const ss2IsHoa = connected('SS2_H') && connected('SS2_A') && !(connected('SS1_H') && connected('SS1_A'));
+  const hoaId = ss2IsHoa ? 'SS2' : 'SS1';
+  const ps4Id = ss2IsHoa ? 'SS1' : 'SS2';
+  const ps4OnPos = (connected(ps4Id+'_H') && !connected(ps4Id+'_A')) ? -1 : 1;
   const craId = ['CR1', 'CR2'].find(r => connected(r+'_+') || connected(r+'_-')) || 'CR1';
-  return {hoaId, sw3Id:'SS3', fs2Id:'SS4', ps4Id:'SS5', craId};
+  return {hoaId, sw3Id:'SS3', fs2Id:'SS4', ps4Id, ps4OnPos, craId};
 }
 
 function gradePractical(){
@@ -1380,7 +1371,7 @@ function gradePractical(){
   const sim = {
     leads: S.leads,
     pb: {PB1:false, PB2:false, PB3:false, PB4:false, PB5:false, PB6:false},
-    sw: {SS1:0, SS2:0, SS3:true, SS4:true, SS5:false},
+    sw: {SS1:0, SS2:0, SS3:true, SS4:true},
     relays: {CR1:false, CR2:false, TR1:false, TR2:false, SSR:false},
     supplyOn: true
   };
@@ -1392,7 +1383,7 @@ function gradePractical(){
   sim.sw[dev.sw3Id] = true;
   sim.sw[dev.hoaId] = 0;
   sim.sw[dev.fs2Id] = true;
-  sim.sw[dev.ps4Id] = true;
+  sim.sw[dev.ps4Id] = dev.ps4OnPos;
   let r = stepRun();
   const gCnt1 = (r.lamps.G1?1:0) + (r.lamps.G2?1:0);
   const rCnt1 = (r.lamps.R1?1:0) + (r.lamps.R2?1:0);
@@ -1408,7 +1399,7 @@ function gradePractical(){
   // Check 2: HAND mode with FS2 closed (PS4 open) -> CRA ON, 1 Red ON, 0 Green ON
   sim.sw[dev.hoaId] = -1;
   sim.sw[dev.fs2Id] = true;
-  sim.sw[dev.ps4Id] = false;
+  sim.sw[dev.ps4Id] = 0;
   r = stepRun();
   const gCnt2 = (r.lamps.G1?1:0) + (r.lamps.G2?1:0);
   const rCnt2 = (r.lamps.R1?1:0) + (r.lamps.R2?1:0);
@@ -1425,7 +1416,7 @@ function gradePractical(){
   // Check 3: HAND mode with FS2 open -> CRA OFF, Green ON, Red OFF
   sim.sw[dev.hoaId] = -1;
   sim.sw[dev.fs2Id] = false;
-  sim.sw[dev.ps4Id] = true;
+  sim.sw[dev.ps4Id] = dev.ps4OnPos;
   r = stepRun();
   const handFs2Ok = handOnOk && !r.sol.short && !sim.relays[dev.craId] && r.lamps[gMain] && !r.lamps[rMain];
   addT('3. HAND mode (FS2 open) → CRA OFF & Green light ON', handFs2Ok,
@@ -1435,27 +1426,27 @@ function gradePractical(){
   // Check 4: AUTO mode with PS4 open, FS2 closed -> CRA OFF, Green ON
   sim.sw[dev.hoaId] = 1;
   sim.sw[dev.fs2Id] = true;
-  sim.sw[dev.ps4Id] = false;
+  sim.sw[dev.ps4Id] = 0;
   r = stepRun();
   const autoWaitOk = !r.sol.short && !sim.relays[dev.craId] && r.lamps[gMain] && !r.lamps[rMain];
   addT('4. AUTO mode (PS4 open) → CRA stays OFF', autoWaitOk,
     autoWaitOk ? 'In AUTO mode with PS4 open, CRA stays OFF and Green light stays ON.'
-      : 'CRA energized in AUTO mode even though PS4 was open! Wire PS4 in series with the H.O.A. AUTO terminal.', 2, 2);
+      : 'CRA energized in AUTO mode even though PS4 was open! Wire PS4 (SS2) in series with the H.O.A. AUTO terminal.', 2, 2);
 
   // Check 5: AUTO mode with PS4 closed & FS2 closed -> CRA ON, Red ON, Green OFF
   sim.sw[dev.hoaId] = 1;
   sim.sw[dev.fs2Id] = true;
-  sim.sw[dev.ps4Id] = true;
+  sim.sw[dev.ps4Id] = dev.ps4OnPos;
   r = stepRun();
   const autoOnOk = autoWaitOk && !r.sol.short && sim.relays[dev.craId] && r.lamps[rMain] && !r.lamps[gMain];
   addT('5. AUTO mode (PS4 & FS2 closed) → CRA & Red light ON', autoOnOk,
     autoOnOk ? 'In AUTO mode with both PS4 and FS2 closed, CRA energizes and Red light turns ON.'
-      : 'Closing PS4 (with FS2 closed) in AUTO mode did not energize CRA. Check H.O.A. AUTO → PS4 → FS2 → CRA coil.', 2.5, 2.5);
+      : 'Closing PS4 (SS2) with FS2 closed in AUTO mode did not energize CRA. Check H.O.A. AUTO → SS2 (PS4) → FS2 → CRA coil.', 2.5, 2.5);
 
   // Check 6: AUTO mode with PS4 closed & FS2 open -> CRA OFF, Green ON
   sim.sw[dev.hoaId] = 1;
   sim.sw[dev.fs2Id] = false;
-  sim.sw[dev.ps4Id] = true;
+  sim.sw[dev.ps4Id] = dev.ps4OnPos;
   r = stepRun();
   const autoFs2Ok = autoOnOk && !r.sol.short && !sim.relays[dev.craId] && r.lamps[gMain] && !r.lamps[rMain];
   addT('6. AUTO mode (FS2 open) → CRA OFF & Green light ON', autoFs2Ok,
@@ -1787,8 +1778,9 @@ function wiredSegmentMap(){
   const swOut = swIn ? (swIn === 'SS3_a' ? 'SS3_b' : 'SS3_a') : null;
   const fsIn  = same('SS1_H', 'SS4_a') ? 'SS4_a' : same('SS1_H', 'SS4_b') ? 'SS4_b' : null;
   const fsOut = fsIn ? (fsIn === 'SS4_a' ? 'SS4_b' : 'SS4_a') : null;
-  const psIn  = same('SS1_A', 'SS5_a') ? 'SS5_a' : same('SS1_A', 'SS5_b') ? 'SS5_b' : null;
-  const psOut = psIn ? (psIn === 'SS5_a' ? 'SS5_b' : 'SS5_a') : null;
+  const psIn  = same('SS1_A', 'SS2_C') ? 'SS2_C' : (same('SS1_A', 'SS2_A') ? 'SS2_A' : same('SS1_A', 'SS2_H') ? 'SS2_H' : null);
+  const psOut = psIn === 'SS2_C' ? (same('SS2_A', fsIn) ? 'SS2_A' : same('SS2_H', fsIn) ? 'SS2_H' : null)
+    : (psIn ? 'SS2_C' : null);
   const busToCom = !!(swOut && same(swOut, 'CR1_1'));
   return {
     sv_sw3a: !!swIn,
@@ -1813,7 +1805,7 @@ function wiredSegmentMap(){
 function updateLiveSchem(){
   const svg = $('liveSchem'); if(!svg) return;
   const pwr = S.supply.on && !S.elec.short;
-  const sw3 = S.sw.SS3, hoa = S.sw.SS1, fs2 = S.sw.SS4, ps4 = S.sw.SS5;
+  const sw3 = S.sw.SS3, hoa = S.sw.SS1, fs2 = S.sw.SS4, ps4 = S.sw.SS2 !== 0;
   const cr1 = S.relays.CR1;
   const stepObj = S.mode === 'practice' ? PSTEPS[S.step] : null;
   const wired = S.mode === 'practice' ? wiredSegmentMap() : {};
@@ -1884,8 +1876,8 @@ function updateLiveChecklist(){
   if(pwr && S.sw.SS3 && S.sw.SS1 === 0 && !cr1 && l.G1 && !l.R1) S.testChecklist.offGreen = true;
   if(pwr && S.sw.SS3 && S.sw.SS1 === -1 && S.sw.SS4 && cr1 && l.R1 && !l.G1) S.testChecklist.handOn = true;
   if(S.testChecklist.handOn && pwr && S.sw.SS3 && S.sw.SS1 === -1 && !S.sw.SS4 && !cr1 && l.G1 && !l.R1) S.testChecklist.handFs2Open = true;
-  if(pwr && S.sw.SS3 && S.sw.SS1 === 1 && S.sw.SS4 && !S.sw.SS5 && !cr1 && l.G1 && !l.R1) S.testChecklist.autoWait = true;
-  if(pwr && S.sw.SS3 && S.sw.SS1 === 1 && S.sw.SS4 && S.sw.SS5 && cr1 && l.R1 && !l.G1) S.testChecklist.autoOn = true;
+  if(pwr && S.sw.SS3 && S.sw.SS1 === 1 && S.sw.SS4 && S.sw.SS2 === 0 && !cr1 && l.G1 && !l.R1) S.testChecklist.autoWait = true;
+  if(pwr && S.sw.SS3 && S.sw.SS1 === 1 && S.sw.SS4 && S.sw.SS2 !== 0 && cr1 && l.R1 && !l.G1) S.testChecklist.autoOn = true;
   if(pwr && !S.sw.SS3 && !cr1 && !l.G1 && !l.R1 && !l.G2 && !l.R2) S.testChecklist.sw3Kill = true;
   renderDock();
 }
@@ -1902,7 +1894,7 @@ const PSTEPS = [
   {
     t: 'Meet the H.O.A. relay bench',
     body: () => `<p>Drag to orbit, scroll to zoom, and use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (<kbd>Q</kbd>/<kbd>E</kbd> down/up) or the <b>Bench / Switches / Relays / Lights</b> view buttons in the top bar.</p>
-      <p><b>Left panel:</b> <b>H.O.A.</b> 3-position selector (SS1), maintained switch <b>SW3</b> (SS3, starts CLOSED), N.C. float switch <b>FS2</b> (starts CLOSED), and N.O. pressure switch <b>PS4</b> (starts OPEN).<br>
+      <p><b>Left panel:</b> <b>SS1</b> as your 3-position <b>H.O.A.</b> selector, <b>SS2</b> (2nd 3-position selector) used as your N.O. pressure switch <b>PS4</b> (OFF = open, AUTO = closed), <b>SS3</b> as maintained switch <b>SW3</b> (starts CLOSED), and <b>SS4</b> as N.C. float switch <b>FS2</b> (starts CLOSED).<br>
       <b>Middle:</b> 24V DC power supply (keep it <b>OFF</b> while wiring!).<br>
       <b>Right console:</b> Control Relay <b>CRA (CR1)</b> and the 24V LED pilot lights (Green &amp; Red).</p>
       <p class="hint">Keys: <kbd>1</kbd>–<kbd>5</kbd> lead colour, <kbd>L</kbd> lead tool, <kbd>X</kbd> remove tool, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Esc</kbd> cancel.</p>`,
@@ -1947,18 +1939,17 @@ const PSTEPS = [
     }
   },
   {
-    t: 'Add AUTO branch through PS4',
+    t: 'Add AUTO branch through PS4 (SS2)',
     sections: [
-      {color:'#2563eb', text:'<b>H.O.A. AUTO</b> → <b>PS4 (NO Pressure) left</b>', jacks:['SS1_A','SS5_a'], svg:['sv_auto1']},
-      {color:'#0891b2', text:'<b>PS4 right</b> → <b>FS2 left</b> (rejoins before FS2)', jacks:['SS5_b','SS4_a'], svg:['sv_auto2']}
+      {color:'#2563eb', text:'<b>H.O.A. (SS1) AUTO</b> → <b>SS2 COM</b> (using SS2 as PS4)', jacks:['SS1_A','SS2_C'], svg:['sv_auto1']},
+      {color:'#0891b2', text:'<b>SS2 AUTO</b> → <b>FS2 (SS4) left</b> (rejoins before FS2)', jacks:['SS2_A','SS4_a'], svg:['sv_auto2']}
     ],
-    body(){ return `<p>Wire the <b>AUTO</b> branch from <b>H.O.A. AUTO</b> through <b>PS4 (NO)</b> and tie it into <b>FS2 left</b> so both Hand and Auto go through FS2:</p>${renderSections(this.sections)}<p class="hint">Because PS4 joins <i>before</i> FS2, opening FS2 stops CRA in BOTH Hand and Auto modes!</p>`; },
+    body(){ return `<p>Since the bench only has two 2-position switches (SS3 &amp; SS4), use the second 3-position selector <b>SS2 (COM → AUTO)</b> as your NO pressure switch <b>PS4</b>, then tie it into <b>FS2 (SS4) left</b>:</p>${renderSections(this.sections)}<p class="hint">Leaving SS2 in OFF acts as PS4 open; switching SS2 to AUTO closes PS4!</p>`; },
     done: () => {
       const fsIn = same('SS1_H', 'SS4_a') ? 'SS4_a' : same('SS1_H', 'SS4_b') ? 'SS4_b' : null;
-      const psIn = same('SS1_A', 'SS5_a') ? 'SS5_a' : same('SS1_A', 'SS5_b') ? 'SS5_b' : null;
-      if(!fsIn || !psIn) return false;
-      const psOut = psIn === 'SS5_a' ? 'SS5_b' : 'SS5_a';
-      return same(psOut, fsIn);
+      if(!fsIn) return false;
+      return (same('SS1_A', 'SS2_C') && (same('SS2_A', fsIn) || same('SS2_H', fsIn)))
+        || ((same('SS1_A', 'SS2_A') || same('SS1_A', 'SS2_H')) && same('SS2_C', fsIn));
     }
   },
   {
@@ -2064,11 +2055,9 @@ function updateHud(){
     if(seg) [...seg.children].forEach(b => b.classList.toggle('on', +b.dataset.p === S.sw[id]));
   });
   $('opSS3').classList.toggle('swon', S.sw.SS3);
-  $('ss3Lbl').textContent = S.sw.SS3 ? 'CLOSED (ON)' : 'OPEN (OFF)';
+  $('ss3Lbl').textContent = S.sw.SS3 ? 'CLOSED' : 'OPEN';
   $('opSS4').classList.toggle('swon', S.sw.SS4);
   $('ss4Lbl').textContent = S.sw.SS4 ? 'CLOSED' : 'OPEN';
-  $('opSS5').classList.toggle('swon', S.sw.SS5);
-  $('ss5Lbl').textContent = S.sw.SS5 ? 'CLOSED' : 'OPEN';
 
   $('stCR1').classList.toggle('on', S.relays.CR1);
   $('stCR2').classList.toggle('on', S.relays.CR2);
@@ -2166,7 +2155,7 @@ function renderGuide(){
       ? `<p>Complete the ladder diagram worksheet before wiring the bench.</p>
          <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC), Coil (2–10).</p>`
       : `<p>Build the circuit with banana leads. <b>Do NOT energize the power supply!</b> The instructor will energize and test the circuit.</p>
-         <p class="hint">Attempt ${Math.min(S.wireAttempts+1, 2)} of 2. Red from +24V, black from −0V, ≤2 plugs per jack. Use <b>SS1 (H.O.A.)</b>, <b>SW3</b> (Master), <b>FS2</b> (NC Float), <b>PS4</b> (NO Pressure), and <b>CRA (CR1)</b>.</p>`;
+         <p class="hint">Attempt ${Math.min(S.wireAttempts+1, 2)} of 2. Red from +24V, black from −0V, ≤2 plugs per jack. Use <b>SS1 (H.O.A.)</b>, <b>SS3 (SW3)</b>, <b>SS4 (FS2)</b>, and <b>SS2 (as PS4)</b> with <b>CR1 (CRA)</b>.</p>`;
     h += `<div class="sec stepcard">
       <div class="stepno">STAGE ${S.stage+1} OF 2 · ${S.stage===0?'20 MARKS':'20 MARKS'}</div>
       <h2>${titles[S.stage]}</h2>
@@ -2230,9 +2219,9 @@ function renderDock(){
         ['offGreen', '1. Supply ON (SW3 CLOSED, H.O.A. = OFF): CRA OFF, Green light ON, Red light OFF'],
         ['handOn', '2. Set H.O.A. → HAND (FS2 CLOSED): CRA energizes, Red light ON, Green light OFF'],
         ['handFs2Open', '3. In HAND, toggle FS2 OPEN: CRA drops out, Red OFF, Green ON (then re-close FS2)'],
-        ['autoWait', '4. Set H.O.A. → AUTO (PS4 OPEN, FS2 CLOSED): CRA stays OFF, Green light ON'],
-        ['autoOn', '5. In AUTO, toggle PS4 CLOSED (with FS2 CLOSED): CRA energizes, Red light ON'],
-        ['sw3Kill', '6. Toggle SW3 (Master) OPEN: CRA, Red light, AND Green light ALL turn OFF']
+        ['autoWait', '4. Set SS1 (H.O.A.) → AUTO (SS2/PS4 = OFF, FS2 CLOSED): CRA stays OFF, Green light ON'],
+        ['autoOn', '5. In AUTO, set SS2 (PS4) → AUTO (with FS2 CLOSED): CRA energizes, Red light ON'],
+        ['sw3Kill', '6. Toggle SW3 (SS3) OPEN: CRA, Red light, AND Green light ALL turn OFF']
       ];
       const doneCnt = items.filter(([k]) => S.testChecklist[k]).length;
       d.innerHTML = `<div class="sec">
@@ -2571,7 +2560,7 @@ function toggleSwitch(id){
     toast(`${id === 'SS1' ? 'H.O.A. (SS1)' : id} → ${nm}`);
   } else {
     S.sw[id] = !S.sw[id];
-    const lbl = id === 'SS3' ? 'SW3 (SS3)' : id === 'SS4' ? 'FS2 (NC Float)' : id === 'SS5' ? 'PS4 (NO Press.)' : id;
+    const lbl = id === 'SS3' ? 'SW3 (SS3)' : id === 'SS4' ? 'FS2 (SS4)' : id;
     toast(`${lbl} → ${S.sw[id] ? 'CLOSED' : 'OPEN'}`);
   }
   recompute();
@@ -2631,7 +2620,7 @@ renderer.domElement.addEventListener('pointermove', e => {
     const u = o.userData;
     if(u.pb){ txt = `${u.pb} pushbutton (press & hold)`; cur = 'pointer'; }
     else if(u.sw){
-      const names = {SS1:'H.O.A. (SS1) 3-pos selector', SS2:'SS2 3-pos selector', SS3:'SS3 · SW3 (Maintained Switch)', SS4:'FS2 · NC Float Switch', SS5:'PS4 · NO Pressure Switch'};
+      const names = {SS1:'SS1 · H.O.A. 3-pos selector', SS2:'SS2 3-pos selector (use as PS4)', SS3:'SS3 · SW3 (Maintained Switch)', SS4:'SS4 · FS2 Float Switch'};
       txt = `${names[u.sw] || u.sw} (click to toggle)`; cur = 'pointer';
     }
     else if(u.psSwitch){ txt = '24V Power Supply switch'; cur = 'pointer'; }
@@ -2690,7 +2679,6 @@ function bindMomentary(btnId, pbId){
 });
 $('opSS3').onclick = () => toggleSwitch('SS3');
 $('opSS4').onclick = () => toggleSwitch('SS4');
-$('opSS5').onclick = () => toggleSwitch('SS5');
 
 // Camera preset transitions
 const CAM_VIEWS = {
@@ -3085,7 +3073,7 @@ function start(mode){
     supply: {on: false},
     tool: 'lead', color: 'red', pending: null,
     pb: {PB1:false, PB2:false, PB3:false, PB4:false, PB5:false, PB6:false},
-    sw: {SS1:0, SS2:0, SS3:true, SS4:true, SS5:false},
+    sw: {SS1:0, SS2:0, SS3:true, SS4:true},
     relays: {CR1:false, CR2:false, TR1:false, TR2:false, SSR:false},
     timerStart: {TR1:null, TR2:null}, timerCoil: {TR1:false, TR2:false},
     stage: 0, step: 0,
