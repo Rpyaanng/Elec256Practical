@@ -4,24 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ELEC-256 Practical</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#c3ccd1;color:#1b2127;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-  main{background:#f6f7f5;border:1px solid #cdd3d7;border-radius:6px;padding:28px 32px;min-width:min(420px,90vw);box-shadow:0 6px 24px rgba(0,0,0,.12)}
-  h1{margin:0 0 4px;font-size:22px;letter-spacing:.02em}
-  p{margin:0 0 18px;color:#5b6670}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;box-sizing:border-box;background:#c3ccd1;color:#1b2127;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+  main{background:#f6f7f5;border:1px solid #cdd3d7;border-radius:6px;padding:28px 32px;width:min(540px,100%);box-shadow:0 6px 24px rgba(0,0,0,.12)}
+  .tag{font:700 13px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#c42f27;margin-bottom:4px}
+  h1{margin:0 0 6px;font:700 32px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+  p{margin:0 0 18px;color:#5b6670;font-size:14px}
+  .sec{font:700 13px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#5b6670;margin:18px 0 8px}
+  .sec:first-of-type{margin-top:0}
   ul{list-style:none;margin:0;padding:0}
   li+li{margin-top:8px}
-  a{display:block;padding:10px 14px;border:1px solid #cdd3d7;border-radius:4px;color:#1b2127;text-decoration:none;background:#fff}
-  a:hover{border-color:#c42f27;color:#c42f27}
+  a{display:block;padding:11px 14px;border:1.5px solid #cdd3d7;border-radius:5px;color:#1b2127;text-decoration:none;background:#fff;transition:all .12s}
+  a:hover{border-color:#c42f27;background:#fffafa}
+  a strong{display:block;font-size:15px;font-weight:600}
+  a:hover strong{color:#c42f27}
+  a span{display:block;margin-top:2px;font-size:12.5px;color:#5b6670}
 </style>
 </head>
 <body>
 <main>
-  <h1>ELEC-256 Practical</h1>
-  <p>Pick a page:</p>
+  <div class="tag">SAIT · ELEC-256</div>
+  <h1>Practical Bench Simulators</h1>
+  <p>Choose a relay &amp; ladder logic problem or practical bench below:</p>
+  <div class="sec">Final Lab · 24V Relay &amp; Ladder Logic</div>
   <ul>
-    <li><a href="elec-256-final-practice-1.html">ELEC-256 Final Lab Practice 1 · Relay &amp; Ladder Bench</a></li>
-    <li><a href="elec-256-practical-bench.html">ELEC-256 Midterm Practical Bench · Parallel Resistors</a></li>
+    <li>
+      <a href="elec-256-final-practice-1.html">
+        <strong>Practice Exam 1 · Stop/Start &amp; Pressure Switch</strong>
+        <span>3-wire CR1 seal-in, 2 red &amp; 2 green pilot lights, NO pressure switch (P.S.) → CR2</span>
+      </a>
+    </li>
+    <li>
+      <a href="elec-256-final-practice-2.html">
+        <strong>Practice Exam 2 · Temperature Switch &amp; Stop/Start</strong>
+        <span>2-wire NC temperature switch (T.S.) → CR1, CR1-enabled Stop/Start → CR2 with G &amp; R lights</span>
+      </a>
+    </li>
+    <li>
+      <a href="elec-256-design-2.html">
+        <strong>Design #2 · H.O.A. Control &amp; Master Disconnect</strong>
+        <span>3-pos H.O.A. selector, master kill SW3, NC float switch (FS2), NO pressure switch (PS4) → CRA</span>
+      </a>
+    </li>
+  </ul>
+  <div class="sec">Midterm Bench</div>
+  <ul>
+    <li>
+      <a href="elec-256-practical-bench.html">
+        <strong>Midterm Practical Bench · Parallel Resistors</strong>
+        <span>DC power supply, bench DMM, handheld DMM, and parallel resistor circuit</span>
+      </a>
+    </li>
   </ul>
 </main>
 </body>

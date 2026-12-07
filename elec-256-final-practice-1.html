@@ -184,6 +184,11 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 20px 60px rgba(20,30,40,.25);width:min(820px,100%);padding:24px 28px;display:flex;flex-direction:column;gap:16px;margin:auto}
 .sheet h1{font-family:var(--f-display);font-size:42px;line-height:.96;margin:0;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 .sheet h1 span{color:var(--jack)}
+.navtabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.navtabs a{font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;padding:5px 12px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--muted);transition:all .12s}
+.navtabs a:hover{border-color:var(--ink);color:var(--ink)}
+.navtabs a.cur{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.navtabs a.home{margin-left:auto;font-family:var(--f-body);font-size:12.5px;letter-spacing:0;text-transform:none}
 .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .choice{border:1.5px solid var(--ink);border-radius:6px;padding:15px;text-align:left;background:var(--paper);cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .choice:hover{background:var(--paper-2)}
@@ -374,6 +379,12 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 
   <div class="overlay" id="startOv">
     <div class="sheet">
+      <nav class="navtabs" aria-label="Switch problem">
+        <a href="elec-256-final-practice-1.html" class="cur" aria-current="page">Practice Exam 1</a>
+        <a href="elec-256-final-practice-2.html">Practice Exam 2</a>
+        <a href="elec-256-design-2.html">Design #2 · H.O.A.</a>
+        <a href="index.html" class="home">All Pages ↗</a>
+      </nav>
       <div class="lbl">SAIT · ELEC-256 · Final Lab Practice Exam 1</div>
       <h1>Ladder logic, <span>relays</span> &amp; 24V wiring.</h1>
       <p class="muted">An interactive 3D bench simulator modeled after the SAIT control-relay station: pushbuttons, selector switches, 24V DC power supply, KRPA 11-pin control relays, timer relays, and 24V pilot lights. Drag to orbit, scroll to zoom, WASD to fly, click jacks to run banana leads.</p>
@@ -1611,8 +1622,8 @@ function drawMiniSym(opt, cx, cy, isMini=false){
       ${isMini?'':`<text x="${cx}" y="${cy-15}" class="pin" text-anchor="middle" fill="${col}">START</text>`}`;
   }
   if(opt.sym === 'c_no' || opt.sym === 'c_nc'){
-    const slash = opt.sym === 'c_nc' ? `<line x1="${cx-11}" y1="${cy+9}" x2="${cx+11}" y2="${cy-9}"/>` : '';
-    const pins = (!isMini && opt.p1) ? `<text x="${cx-16}" y="${cy-5}" class="pin" text-anchor="middle" fill="${col}">${opt.p1}</text><text x="${cx+16}" y="${cy-5}" class="pin" text-anchor="middle" fill="${col}">${opt.p2}</text>` : '';
+    const slash = opt.sym === 'c_nc' ? `<line x1="${cx-9}" y1="${cy+8}" x2="${cx+9}" y2="${cy-8}"/>` : '';
+    const pins = (!isMini && opt.p1) ? `<text x="${cx-17}" y="${cy-5}" class="pin" text-anchor="middle" fill="${col}">${opt.p1}</text><text x="${cx+17}" y="${cy-5}" class="pin" text-anchor="middle" fill="${col}">${opt.p2}</text>` : '';
     const dtx = (!isMini && opt.dev) ? `<text x="${cx}" y="${cy+17}" class="pin" text-anchor="middle" fill="${col}">${opt.dev}</text>` : '';
     return `${g0}<line x1="${cx-22}" y1="${cy}" x2="${cx-6}" y2="${cy}"/><line x1="${cx+6}" y1="${cy}" x2="${cx+22}" y2="${cy}"/>
       <line x1="${cx-6}" y1="${cy-8}" x2="${cx-6}" y2="${cy+8}"/><line x1="${cx+6}" y1="${cy-8}" x2="${cx+6}" y2="${cy+8}"/>${slash}</g>${pins}${dtx}`;
@@ -1751,8 +1762,8 @@ function ladderSVG(){
     <line id="sv_r2a" x1="20" y1="102" x2="64" y2="102" class="w"/>
     <line x1="64" y1="94" x2="64" y2="110" class="w"/>
     <line x1="76" y1="94" x2="76" y2="110" class="w"/>
-    <line x1="60" y1="110" x2="80" y2="94" class="w"/>
-    <text x="53" y="96" class="pin">6</text><text x="79" y="96" class="pin">5</text>
+    <line x1="62" y1="110" x2="78" y2="94" class="w"/>
+    <text x="58" y="96" class="pin" text-anchor="end">6</text><text x="82" y="96" class="pin">5</text>
     <text x="61" y="120" class="pin">CR1</text>
     <line id="sv_r2b" x1="76" y1="102" x2="256" y2="102" class="w"/>
     <circle id="sv_r1" cx="268" cy="102" r="11" class="dev"/>
@@ -2968,8 +2979,8 @@ function progressiveLadderSVG(stepIdx){
       <g class="seq" style="--d:0.08s">
         <line x1="28" y1="118" x2="78" y2="118"/>
         <line x1="78" y1="109" x2="78" y2="127"/><line x1="92" y1="109" x2="92" y2="127"/>
-        <line x1="73" y1="127" x2="97" y2="109"/>
-        <text x="66" y="112" class="pin">6</text><text x="96" y="112" class="pin">5</text>
+        <line x1="76" y1="127" x2="94" y2="109"/>
+        <text x="72" y="112" class="pin" text-anchor="end">6</text><text x="99" y="112" class="pin">5</text>
         <text x="85" y="138" class="pin" text-anchor="middle">CR1</text>
       </g>
       <g class="seq" style="--d:0.55s">

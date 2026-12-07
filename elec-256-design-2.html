@@ -1,0 +1,3195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ELEC-256 Design #2 · H.O.A. Relay &amp; Ladder Bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --bench:#c3ccd1;
+  --paper:#f6f7f5;
+  --paper-2:#eceeeb;
+  --ink:#1b2127;
+  --muted:#5b6670;
+  --line:#cdd3d7;
+  --jack:#c42f27;
+  --lead-blue:#2c63c9;
+  --ok:#287a4b;
+  --warn:#a8691a;
+  --bad:#b8322a;
+  --live:#d9481e;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;padding:0}
+body{background:var(--bench);color:var(--ink);font-family:var(--f-body);font-size:14px;overflow:hidden}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lead-blue);outline-offset:2px}
+
+.app{position:relative;height:100%;width:100%}
+#stage{position:absolute;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* top bar */
+.topbar{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;pointer-events:none}
+.topbar>*{pointer-events:auto}
+.brand{font-family:var(--f-display);font-weight:700;font-size:21px;letter-spacing:.02em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:4px 12px 3px;border-radius:3px;text-decoration:none;display:inline-flex;align-items:baseline;gap:6px}
+.brand small{font-weight:500;opacity:.75;font-size:15px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-family:var(--f-display);font-weight:600;font-size:14.5px;letter-spacing:.04em;text-transform:uppercase;background:var(--paper);border:1px solid var(--line);color:var(--muted);padding:3px 10px;border-radius:999px;display:flex;gap:6px;align-items:center}
+.pill b{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:0}
+.pill.cur{border-color:var(--ink);color:var(--ink)}
+.pill.done{color:var(--ok);border-color:var(--ok)}
+.spacer{flex:1}
+.chip{font-family:var(--f-mono);font-size:13px;background:var(--paper);border:1px solid var(--line);padding:4px 10px;border-radius:4px;font-variant-numeric:tabular-nums}
+.btn{background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--paper-2)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:#333c45}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.ok{border-color:var(--ok);color:var(--ok)}
+.btn.sm{padding:3px 8px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* panels */
+.panel{position:absolute;z-index:4;background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(20,30,40,.14);overflow:auto}
+.panel.left{left:16px;top:60px;width:348px;max-height:calc(100% - 76px)}
+.panel.right{right:16px;top:60px;width:296px;max-height:calc(100% - 76px)}
+.sec{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.sec:last-child{border-bottom:0}
+.lbl{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl .r{font-family:var(--f-mono);font-size:11px;letter-spacing:0;text-transform:none}
+h2{font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0;line-height:1.5}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--paper-2)}
+
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:var(--paper);padding:4px 8px;cursor:pointer;font-weight:500;font-size:12.5px;border-right:1px solid var(--line);flex:1}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.swatches{display:flex;gap:6px;align-items:center}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tool{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:6px 8px;cursor:pointer;text-align:left;font-size:13px;display:flex;gap:6px;align-items:center}
+.tool.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+
+.readout{font-family:var(--f-mono);font-variant-numeric:tabular-nums;background:#1d1414;color:#ff6a4f;border-radius:4px;padding:7px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.readout .big{font-size:21px;font-weight:500;letter-spacing:.02em}
+.readout .unit{font-size:12px;opacity:.85}
+.readout.fault{background:#521313;color:#ffdf6b}
+
+/* interactive operator controls */
+.opgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.opbtn{border:1.5px solid var(--ink);border-radius:5px;padding:5px 7px;cursor:pointer;background:var(--paper);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;user-select:none;transition:transform .06s,background .1s}
+.opbtn:active,.opbtn.held{transform:translateY(1px);background:var(--paper-2)}
+.opbtn.g{border-color:#1f7a44}.opbtn.g .cap{background:#239c55}
+.opbtn.r{border-color:#b82a23}.opbtn.r .cap{background:#d4322a}
+.opbtn.k{border-color:#2c3238}.opbtn.k .cap{background:#2c3238}
+.opbtn.swon{background:#1b2127;color:#f6f7f5}
+.opbtn.full{grid-column:1 / -1}
+.cap{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid rgba(0,0,0,.35)}
+.swrow{display:grid;grid-template-columns:54px 1fr;gap:6px;align-items:center}
+.swrow .swlbl{font-family:var(--f-mono);font-size:11px;font-weight:600;color:var(--muted)}
+.swrow .swlbl.hi{color:var(--ink)}
+.swrow .seg button{padding:3px 4px;font-size:11.5px}
+
+/* status lamps & relay badges */
+.lampgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.lamp{border:1px solid var(--line);border-radius:4px;padding:5px 4px;text-align:center;font-family:var(--f-mono);font-size:11.5px;background:var(--paper-2);display:flex;flex-direction:column;align-items:center;gap:3px}
+.lamp .bulb{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);background:#4a524d;transition:all .12s}
+.lamp.g .bulb{background:#244a32}
+.lamp.r .bulb{background:#522321}
+.lamp.g.on{border-color:#1f8a48;background:#e5f7ec;font-weight:600}
+.lamp.g.on .bulb{background:#28e06c;box-shadow:0 0 10px #28e06c}
+.lamp.r.on{border-color:#c42f27;background:#fdeae8;font-weight:600}
+.lamp.r.on .bulb{background:#ff3b30;box-shadow:0 0 10px #ff3b30}
+.lamp.rev{border-color:var(--warn);background:#fdf5e6}
+
+.relgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.relpill{border:1px solid var(--line);border-radius:4px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:12px;background:var(--paper-2)}
+.relpill.on{border-color:#d96b14;background:#fff3e3;color:#8a3d00;font-weight:600}
+.relpill .led{width:9px;height:9px;border-radius:50%;background:#999}
+.relpill.on .led{background:#ff8800;box-shadow:0 0 8px #ff8800}
+
+/* guide */
+.stepcard{display:flex;flex-direction:column;gap:8px}
+.stepno{font-family:var(--f-mono);font-size:12px;color:var(--jack)}
+.spec{font-size:12.5px;line-height:1.5;background:var(--paper-2);border-radius:4px;padding:8px 10px}
+.spec b{font-family:var(--f-mono);font-weight:600}
+.spec ol,.spec ul{margin:4px 0 0;padding-left:18px}
+.spec li+li{margin-top:3px}
+.schem{width:100%;height:auto;color:var(--ink);display:block}
+.fb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fb li{display:grid;grid-template-columns:18px 1fr auto;gap:6px;font-size:12.5px;line-height:1.4;align-items:start}
+.fb .ic{font-weight:700}
+.fb .ok .ic{color:var(--ok)} .fb .no .ic{color:var(--bad)} .fb .part .ic{color:var(--warn)} .fb .info .ic{color:var(--lead-blue)}
+.fb .pts{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:8px}
+
+.pinref{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:11.5px}
+.pinref th,.pinref td{border:1px solid var(--line);padding:3px 6px;text-align:center}
+.pinref th{background:var(--paper-2);font-family:var(--f-display);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+
+/* color-coded wiring section list */
+.slist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.sitem{display:flex;align-items:flex-start;gap:7px;font-size:12.5px;line-height:1.4;padding:4px 7px;border-radius:4px;background:var(--paper-2);border-left:3px solid var(--sc,#2c63c9)}
+.sdot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:4px;background:var(--sc,#2c63c9);box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+.sitem.sdone{background:#e7f6ec;border-left-color:var(--ok);color:#1d5e37}
+.sitem.sdone .sdot{background:var(--ok)}
+.sitem .smark{margin-left:auto;font-family:var(--f-mono);font-weight:700;font-size:12px;color:var(--ok);display:none}
+.sitem.sdone .smark{display:inline}
+
+/* dock */
+.dock{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:14px;width:min(740px,calc(100% - 684px));min-width:380px;background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 24px rgba(20,30,40,.16);max-height:54%;overflow:auto}
+.dock:empty{display:none}
+.dock .sec{gap:9px}
+
+/* checklist */
+.chklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.chklist li{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.35;padding:4px 7px;border-radius:4px;background:var(--paper-2)}
+.chklist li.done{background:#e6f6ec;color:#175933}
+.chklist .box{font-family:var(--f-mono);font-weight:700;width:16px;flex:none;text-align:center}
+
+/* tooltip / toast */
+.tip{position:absolute;z-index:6;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12px;padding:4px 8px;border-radius:3px;white-space:nowrap;transform:translate(12px,12px)}
+.toast{position:absolute;z-index:7;left:50%;top:60px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:4px;font-size:13.5px;max-width:min(540px,calc(100% - 32px));box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .25s}
+.toast.bad{background:var(--bad)}
+.toast.good{background:var(--ok)}
+
+/* overlays */
+.overlay{position:absolute;inset:0;z-index:10;background:rgba(195,204,209,.75);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px 16px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 20px 60px rgba(20,30,40,.25);width:min(820px,100%);padding:24px 28px;display:flex;flex-direction:column;gap:16px;margin:auto}
+.sheet h1{font-family:var(--f-display);font-size:42px;line-height:.96;margin:0;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+.sheet h1 span{color:var(--jack)}
+.navtabs{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.navtabs a{font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;padding:5px 12px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--muted);transition:all .12s}
+.navtabs a:hover{border-color:var(--ink);color:var(--ink)}
+.navtabs a.cur{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.navtabs a.home{margin-left:auto;font-family:var(--f-body);font-size:12.5px;letter-spacing:0;text-transform:none}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.choice{border:1.5px solid var(--ink);border-radius:6px;padding:15px;text-align:left;background:var(--paper);cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.choice:hover{background:var(--paper-2)}
+.choice .t{font-family:var(--f-display);font-weight:700;font-size:25px;text-transform:uppercase}
+.choice ul{margin:0;padding-left:18px;line-height:1.48;font-size:12.5px;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:7px 4px;text-align:left;vertical-align:top;font-size:13px}
+.tbl th{font-family:var(--f-display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.tbl td.n{font-family:var(--f-mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.total{font-family:var(--f-display);font-weight:700;font-size:60px;line-height:1}
+.total small{font-size:26px;color:var(--muted)}
+
+/* Part A drawing walkthrough overlay */
+#drawOv{padding:12px 16px;overflow:hidden}
+.sheet.wide{width:min(1380px,97vw);height:min(94vh,840px);max-height:calc(100vh - 24px);padding:18px 26px 16px;gap:12px;justify-content:space-between;overflow:hidden}
+.drawhead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);flex:none}
+.drawtitle{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.drawtitle .tag{font-family:var(--f-display);font-weight:700;font-size:13.5px;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--paper);padding:3px 9px;border-radius:3px}
+.drawtitle h1{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,2.8vh,28px);line-height:1;letter-spacing:.01em;text-transform:uppercase;margin:0}
+.drawtitle .steppill{font-family:var(--f-mono);font-size:12.5px;font-weight:600;color:#1d4ed8;background:#edf3ff;border:1px solid #bfdbfe;padding:2px 10px;border-radius:999px}
+.drawgrid{display:grid;grid-template-columns:0.92fr 1.28fr;gap:22px;align-items:stretch;flex:1;min-height:0}
+.drawcol{display:flex;flex-direction:column;gap:9px;min-height:0}
+.drawcol .lbl{font-size:13.5px;letter-spacing:.08em;flex:none}
+.scenlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid #c6cdd3;border-radius:5px;overflow:auto;background:#fff;box-shadow:0 2px 10px rgba(20,30,40,.05);flex:0 1 auto;min-height:0}
+.scenlist li{display:grid;grid-template-columns:52px 1fr;font-size:clamp(12.5px,1.45vh,14px);line-height:1.42;color:var(--ink);transition:background .15s}
+.scenlist li .sn{background:#434a52;color:#ffffff;font-family:var(--f-body);font-weight:700;font-size:clamp(12.5px,1.45vh,14px);display:flex;align-items:flex-start;justify-content:center;padding-top:clamp(7px,0.9vh,10px);transition:background .15s}
+.scenlist li>span:last-child{padding:clamp(6px,0.85vh,10px) 13px;border-bottom:1px solid #e7ecef;background:#ffffff;transition:background .15s}
+.scenlist li:last-child>span:last-child{border-bottom:0}
+.scenlist li.act .sn{background:#2563eb;color:#ffffff}
+.scenlist li.act>span:last-child{background:#eef4ff;color:#0f172a;font-weight:500}
+.scenlist li.cov .sn{background:#287a4b;color:#ffffff}
+.scenlist li.cov>span:last-child{background:#f3fbf6;color:#1b5532}
+.drawbox{background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:10px 14px;background-image:radial-gradient(#d8dee2 1px,transparent 1px);background-size:16px 16px;box-shadow:0 3px 12px rgba(20,30,40,.06);flex:1 1 0;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.drawsvg{width:auto;max-width:100%;height:100%;max-height:100%;display:block}
+.drawcard{background:#fff;border:1px solid var(--line);border-left:4px solid #2563eb;border-radius:6px;padding:clamp(11px,1.4vh,16px) 18px;display:flex;flex-direction:column;gap:7px;box-shadow:0 3px 12px rgba(20,30,40,.06);flex:0 0 auto}
+.drawcard h2{font-size:clamp(21px,2.5vh,26px);line-height:1.08;color:var(--ink)}
+.drawcard p{font-size:clamp(13.5px,1.55vh,14.5px);line-height:1.48;color:#273038}
+.drawcard ul{margin:1px 0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:clamp(13.5px,1.55vh,14.5px);line-height:1.45;color:#1f272e}
+.drawcard code{font-family:var(--f-mono);font-size:12.5px;background:#eef2f6;border:1px solid #d5dde5;border-radius:3px;padding:1px 5px;color:#1b2127}
+.drawtip{font-size:clamp(12.5px,1.35vh,13.5px);line-height:1.42;color:#3b4752;background:#f4f6f8;border:1px solid #dce2e7;border-radius:5px;padding:7px 11px;display:flex;gap:8px;align-items:flex-start}
+.drawtip b{color:var(--ink);white-space:nowrap}
+.pingroup{background:#fff;border:1px solid var(--line);border-radius:5px;padding:8px 11px;display:flex;flex-direction:column;gap:6px;flex:none}
+.pinrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pinrow .rname{font-family:var(--f-display);font-weight:700;font-size:14.5px;letter-spacing:.05em;color:var(--ink);min-width:34px}
+.pinchip{font-family:var(--f-mono);font-size:12px;padding:3px 8px;border-radius:4px;border:1px solid var(--line);background:var(--paper-2);color:var(--muted)}
+.pinchip.used{border-color:#2563eb;background:#edf3ff;color:#1d4ed8;font-weight:600}
+.pinchip.done{border-color:var(--ok);background:#e7f6ec;color:#1d5e37}
+.drawfoot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;flex:none}
+.drawfoot .btn{padding:7px 15px;font-size:14px}
+.stepdots{display:flex;gap:7px;align-items:center}
+.sdotbtn{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font-family:var(--f-mono);font-size:12px;font-weight:600;color:var(--muted);display:grid;place-items:center;padding:0;transition:all .12s}
+.sdotbtn:hover{border-color:var(--ink);color:var(--ink)}
+.sdotbtn.cur{background:var(--ink);border-color:var(--ink);color:var(--paper);transform:scale(1.06)}
+.sdotbtn.past{border-color:var(--ok);color:var(--ok);background:#eaf6ee}
+
+/* Exam Part A visual ladder builder */
+#partAOv{padding:12px 16px;overflow:hidden}
+.palbox{background:#fff;border:1px solid var(--line);border-left:4px solid #2563eb;border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:9px;box-shadow:0 3px 12px rgba(20,30,40,.06);flex:0 0 auto}
+.palhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.palhead b{font-family:var(--f-display);font-size:20px;letter-spacing:.02em;color:var(--ink)}
+.palgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.palopt{border:1.5px solid #cbd2d9;border-radius:5px;background:var(--paper);padding:8px 8px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;transition:all .12s}
+.palopt:hover{border-color:#2563eb;background:#f3f7ff}
+.palopt.picked{border-color:#2563eb;background:#e8f0ff;box-shadow:0 0 0 2px rgba(37,99,235,.22)}
+.palopt svg{width:76px;height:38px;display:block}
+.palopt span{font-family:var(--f-mono);font-size:11.5px;line-height:1.25;font-weight:600;color:var(--ink)}
+.paslot{cursor:pointer}
+.paslot .sbg{fill:#fff;stroke:#9aa4ad;stroke-width:1.4;stroke-dasharray:3 2;transition:all .12s}
+.paslot:hover .sbg{fill:#f0f6ff;stroke:#2563eb;stroke-dasharray:none}
+.paslot.sel .sbg{fill:#e8f0ff;stroke:#2563eb;stroke-width:2.2;stroke-dasharray:none;filter:drop-shadow(0 0 4px rgba(37,99,235,.45))}
+.paslot.filled .sbg{fill:#fff;stroke:transparent;stroke-dasharray:none}
+.paslot.filled:hover .sbg{fill:#f4f8ff;stroke:#93c5fd;stroke-width:1.4}
+.paslot.filled.sel .sbg{fill:#edf3ff;stroke:#2563eb;stroke-width:2}
+@media (max-width: 980px){
+  #drawOv,#partAOv{overflow:auto}
+  .sheet.wide{padding:16px 16px;height:auto;max-height:none;overflow:visible}
+  .drawgrid{grid-template-columns:1fr}
+  .drawbox{min-height:240px}
+  .drawtitle h1{font-size:22px}
+  .palgrid{grid-template-columns:repeat(2,1fr)}
+}
+
+@media (max-width: 1180px){
+  .dock{width:min(540px,calc(100% - 32px));min-width:0}
+  .panel.left{width:300px}
+  .panel.right{width:268px}
+}
+@media (max-width: 920px){
+  body{overflow:auto}
+  .app{height:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+  .topbar{position:relative;order:0}
+  #stage{position:relative;order:1;height:56vh;min-height:320px;inset:auto}
+  .dock{position:relative;order:2;transform:none;left:auto;bottom:auto;width:auto;margin-inline:16px;max-height:none}
+  .panel{position:relative;left:auto!important;right:auto!important;top:auto!important;width:auto!important;max-height:none;margin-inline:16px}
+  .panel.right{order:3}.panel.left{order:4}
+  .toast{position:fixed}.tip{display:none}
+  .choices{grid-template-columns:1fr}
+  .sheet h1{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="topbar">
+    <a class="brand" href="index.html" title="Back to ELEC-256 pages">ELEC-256<small>Design #2 · H.O.A.</small></a>
+    <div class="pills" id="pills"></div>
+    <div class="spacer"></div>
+    <div class="seg" id="camSeg" aria-label="Camera views">
+      <button data-v="bench" class="on">Bench</button>
+      <button data-v="pb">Switches</button>
+      <button data-v="rel">Relays</button>
+      <button data-v="lights">Lights</button>
+    </div>
+    <div class="chip" id="modeChip">—</div>
+    <div class="chip" id="timer" hidden>00:00</div>
+    <button class="btn sm" id="menuBtn">Change mode</button>
+  </header>
+
+  <div id="stage"></div>
+  <aside class="panel left" id="guide"></aside>
+
+  <aside class="panel right" id="inst">
+    <div class="sec">
+      <div class="lbl">Banana Leads <span class="r" id="leadCount">0 leads</span></div>
+      <div class="swatches" id="swatches"></div>
+      <div class="tools">
+        <button class="tool" data-tool="lead" id="t-lead"><span class="dot" id="leadDot"></span>Banana lead</button>
+        <button class="tool" data-tool="remove" id="t-remove">✕ Remove lead</button>
+      </div>
+      <div class="row">
+        <button class="btn sm" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+        <button class="btn sm" id="redoBtn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">Redo</button>
+        <button class="btn sm danger" id="clearAll">Clear bench</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">24V DC Power Supply <span class="r" id="psState">OFF</span></div>
+      <div class="readout" id="psReadout">
+        <span class="big" id="psV">0.0</span><span class="unit">V DC</span>
+        <span class="big" id="psI" style="font-size:15px">0.000</span><span class="unit" id="psMode">A</span>
+      </div>
+      <button class="btn primary" id="psToggle">Turn 24V supply ON</button>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">Operator Controls <span class="r">or click in 3D</span></div>
+      <div class="swrow">
+        <span class="swlbl hi">HOA</span>
+        <div class="seg" id="opSS1"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
+      </div>
+      <div class="opgrid">
+        <button class="opbtn r full" id="opSS3" title="Toggle SW3 (Master Disconnect Switch)"><span class="cap"></span>SW3 (Master): <span id="ss3Lbl">CLOSED</span></button>
+        <button class="opbtn k" id="opSS4" title="Toggle FS2 (NC Float Switch)"><span class="cap"></span>FS2 (NC): <span id="ss4Lbl">CLOSED</span></button>
+        <button class="opbtn k" id="opSS5" title="Toggle PS4 (NO Pressure Switch)"><span class="cap"></span>PS4 (NO): <span id="ss5Lbl">OPEN</span></button>
+      </div>
+      <div class="swrow">
+        <span class="swlbl">SS2</span>
+        <div class="seg" id="opSS2"><button data-p="-1">HAND</button><button data-p="0">OFF</button><button data-p="1">AUTO</button></div>
+      </div>
+      <div class="opgrid">
+        <button class="opbtn g" id="opPB1" title="Hold to press PB1 (Green NO)"><span class="cap"></span>PB1 · NO</button>
+        <button class="opbtn g" id="opPB3" title="Hold to press PB3 (Green NO)"><span class="cap"></span>PB3 · NO</button>
+        <button class="opbtn r" id="opPB2" title="Hold to press PB2 (Red NC)"><span class="cap"></span>PB2 · NC</button>
+        <button class="opbtn r" id="opPB4" title="Hold to press PB4 (Red NC)"><span class="cap"></span>PB4 · NC</button>
+        <button class="opbtn k" id="opPB5" title="Hold to press PB5 (Black NO/NC)"><span class="cap"></span>PB5 · NO/NC</button>
+        <button class="opbtn k" id="opPB6" title="Hold to press PB6 (Black NO/NC)"><span class="cap"></span>PB6 · NO/NC</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">Relays &amp; Pilot Lights <span class="r">live status</span></div>
+      <div class="relgrid">
+        <div class="relpill" id="stCR1"><span>CRA (CR1)</span><span class="led"></span></div>
+        <div class="relpill" id="stCR2"><span>CR2</span><span class="led"></span></div>
+      </div>
+      <div class="lampgrid">
+        <div class="lamp g" id="stG1" title="Left green pilot light"><span class="bulb"></span><span>G</span></div>
+        <div class="lamp r" id="stR1" title="Left red pilot light"><span class="bulb"></span><span>R</span></div>
+        <div class="lamp r" id="stR2" title="Right red pilot light"><span class="bulb"></span><span>R</span></div>
+        <div class="lamp g" id="stG2" title="Right green pilot light"><span class="bulb"></span><span>G</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="dock" id="dock"></div>
+  <div class="tip" id="tip" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="overlay" id="startOv">
+    <div class="sheet">
+      <nav class="navtabs" aria-label="Switch problem">
+        <a href="elec-256-final-practice-1.html">Practice Exam 1</a>
+        <a href="elec-256-final-practice-2.html">Practice Exam 2</a>
+        <a href="elec-256-design-2.html" class="cur" aria-current="page">Design #2 · H.O.A.</a>
+        <a href="index.html" class="home">All Pages ↗</a>
+      </nav>
+      <div class="lbl">SAIT · ELEC-256 · Lab Design #2</div>
+      <h1>H.O.A. control, <span>interlocks</span> &amp; master kill.</h1>
+      <p class="muted">An interactive 3D bench simulator modeled after the SAIT control-relay station, equipped with the 3-position Hand-Off-Auto selector (SS1), master maintained switch (SW3), N.C. float switch (FS2), N.O. pressure switch (PS4), KRPA 11-pin control relays (CRA / CR1), and 24V pilot lights.</p>
+      <div class="spec">
+        <b>Design #2 — Control Scenario (24 V DC):</b>
+        <ul>
+          <li><b>H.O.A.</b> controls <b>CRA</b>.</li>
+          <li>In <b>Hand</b> mode, <b>CRA</b> will be energized if <b>N.C. Float switch (FS2)</b> is in a closed position.</li>
+          <li>In <b>Auto</b> mode, <b>CRA</b> will energize through a <b>N.O. pressure switch (PS4)</b> and <b>FS2</b> in a closed position.</li>
+          <li>When <b>CRA</b> is energized, a <b>RED</b> light will be ON.</li>
+          <li>When <b>CRA</b> is de-energized, a <b>GREEN</b> light is ON.</li>
+          <li>A maintained switch (<b>SW3</b>) will de-energize the <b>complete circuit</b> at any time.</li>
+        </ul>
+      </div>
+      <div class="choices">
+        <button class="choice" id="goPractice">
+          <span class="t">Practice</span>
+          <ul>
+            <li>Part A: step-by-step guide to drawing the H.O.A. ladder diagram</li>
+            <li>Part B: top-down guided 3D wiring with color-matched halos</li>
+            <li>Interactive 6-scenario live test checklist at the end</li>
+          </ul>
+        </button>
+        <button class="choice" id="goExam">
+          <span class="t">Exam</span>
+          <ul>
+            <li>Part A: Ladder diagram &amp; pin numbers (/20)</li>
+            <li>Part B: Practical wiring (/20, 2 attempts)</li>
+            <li>Do not energize — instructor runs automated 8-point bench test</li>
+          </ul>
+        </button>
+        <button class="choice" id="goSandbox">
+          <span class="t">Sandbox</span>
+          <ul>
+            <li>Full bench unlocked (H.O.A., SW3, FS2, PS4, CRA, CR2, TR1/TR2, SSR)</li>
+            <li>Live ladder test bench with no rules or scoring</li>
+            <li>Experiment with Hand/Off/Auto &amp; shared Form-C contacts</li>
+          </ul>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="drawOv" hidden><div class="sheet wide" id="drawSheet"></div></div>
+  <div class="overlay" id="partAOv" hidden><div class="sheet wide" id="partASheet"></div></div>
+  <div class="overlay" id="resultOv" hidden><div class="sheet" id="resultSheet"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(()=>{
+"use strict";
+
+// ================= constants =================
+const V_SUP = 24.0;
+const I_LIM = 0.90;
+const LEAD_COLORS = {red:'#c92f27', black:'#24272b', blue:'#2c63c9', yellow:'#dcb22a', orange:'#e7741e'};
+const STAGES = [
+  {n:'Part A · Ladder', m:20},
+  {n:'Part B · Wire', m:20}
+];
+const $ = id => document.getElementById(id);
+const fmtPts = n => (Math.round(n*100)/100).toString();
+
+// KRPA 11-pin 3-Form-C pin map (Coil: 2,10; Pole1: 1/3/4; Pole2: 6/7/5; Pole3: 11/9/8)
+const KRPA_POLES = [
+  {p:1, com:'1', no:'3', nc:'4'},
+  {p:2, com:'6', no:'7', nc:'5'},
+  {p:3, com:'11', no:'9', nc:'8'}
+];
+const TIMER_POLES = [
+  {p:1, com:'1', no:'3', nc:'4'},
+  {p:2, com:'11', no:'9', nc:'8'}
+];
+
+// ================= state =================
+const S = {
+  mode: null,
+  leads: [], nid: 1,
+  undoStack: [], redoStack: [],
+  supply: {on: false},
+  tool: 'lead', color: 'red', pending: null,
+  // interactive switches / buttons
+  // SS1 = H.O.A. (-1=HAND, 0=OFF, 1=AUTO); SS3 = SW3 master (CLOSED); SS4 = FS2 NC float (CLOSED); SS5 = PS4 NO press (OPEN)
+  pb: {PB1:false, PB2:false, PB3:false, PB4:false, PB5:false, PB6:false},
+  sw: {SS1:0, SS2:0, SS3:true, SS4:true, SS5:false},
+  // relay energized state
+  relays: {CR1:false, CR2:false, TR1:false, TR2:false, SSR:false},
+  timerStart: {TR1:null, TR2:null},
+  timerCoil: {TR1:false, TR2:false},
+  // live electrical telemetry
+  elec: {psV:0, psI:0, short:false, lamps:{G1:false,R1:false,R2:false,G2:false}, lampRev:{}, coilRev:{}, nodeV:{}},
+  // tutorial / exam
+  stage: 0, step: 0,
+  scores: [null, null], details: [null, null], deductions: [],
+  wireAttempts: 0, wirePassed: false, energizedEarly: false,
+  partAAns: {}, partAMarks: {},
+  testChecklist: {offGreen:false, handOn:false, handFs2Open:false, autoWait:false, autoOn:false, sw3Kill:false},
+  lastFb: null, fbTitle: '',
+  t0: 0
+};
+
+// ================= three.js scene =================
+const host = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xc3ccd1);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+camera.position.set(0, 12.5, 25.5);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0.2, 4.6, 0.2);
+controls.enableDamping = true;
+controls.maxPolarAngle = 1.48;
+controls.minDistance = 4.5;
+controls.maxDistance = 48;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7e8a92, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.78);
+sun.position.set(-10, 24, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-24, right:24, top:18, bottom:-18, near:1, far:70});
+scene.add(sun);
+
+function resize(){
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host);
+resize();
+
+const mat = (c, o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.55, metalness:.08}, o));
+const desk = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), mat(0xa9b3b9, {roughness:.92}));
+desk.rotation.x = -Math.PI/2;
+desk.position.y = 0;
+desk.receiveShadow = true;
+scene.add(desk);
+
+function canvasTex(w, h){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  return {c, ctx: c.getContext('2d'), t};
+}
+
+// ================= jack registry =================
+const JACKS = [];
+const JIDX = {};
+const JMAP = {};
+const pickJacks = [];
+const UP = new THREE.Vector3(0, 1, 0);
+
+function addJack(id, label, parent, localPos, localNormal, colorHex){
+  const g = new THREE.Group();
+  const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.22, 20), mat(colorHex, {roughness:.35}));
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.24, 12), mat(0x111111));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.045, 8, 28), new THREE.MeshBasicMaterial({color:0x2c63c9}));
+  ring.rotation.x = Math.PI/2;
+  ring.position.y = 0.09;
+  ring.visible = false;
+  g.add(outer, inner, ring);
+  outer.castShadow = true;
+
+  const nrm = localNormal.clone().normalize();
+  g.quaternion.setFromUnitVectors(UP, nrm);
+  g.position.copy(localPos).addScaledVector(nrm, 0.11);
+  parent.add(g);
+
+  outer.userData.jack = id;
+  inner.userData.jack = id;
+  pickJacks.push(outer, inner);
+
+  parent.updateMatrixWorld(true);
+  const worldPos = localPos.clone().applyMatrix4(parent.matrixWorld);
+  const worldNorm = nrm.clone().transformDirection(parent.matrixWorld).normalize();
+  const tip = worldPos.clone().addScaledVector(worldNorm, 0.22);
+
+  const j = {id, label, pos:worldPos, normal:worldNorm, tip, ring, outer};
+  JIDX[id] = JACKS.length;
+  JACKS.push(j);
+  JMAP[id] = j;
+  return j;
+}
+
+// ================= interactive 3D hardware meshes =================
+const pickControls = [];
+const pbCapMeshes = {};
+const swKnobMeshes = {};
+const relayVisuals = {};
+const lampVisuals = {};
+
+// ---- 1. LEFT PANEL: Pushbuttons & Selector / Field Switches ----
+const PB_PANEL = new THREE.Group();
+PB_PANEL.position.set(-9.4, 0, 1.0);
+PB_PANEL.rotation.y = 0.22;
+scene.add(PB_PANEL);
+
+const PBW = 7.6, PBH = 10.6, PBD = 2.6;
+const pbBox = new THREE.Mesh(new THREE.BoxGeometry(PBW, PBH, PBD), mat(0x191b1e, {roughness:.65, metalness:.15}));
+pbBox.position.set(0, PBH/2, 0);
+pbBox.castShadow = true; pbBox.receiveShadow = true;
+PB_PANEL.add(pbBox);
+
+const pbTex = canvasTex(760, 1060);
+const pbFace = new THREE.Mesh(new THREE.PlaneGeometry(PBW-0.06, PBH-0.06), new THREE.MeshStandardMaterial({map:pbTex.t, roughness:.55}));
+pbFace.position.set(0, PBH/2, PBD/2 + 0.005);
+PB_PANEL.add(pbFace);
+const FZ = new THREE.Vector3(0, 0, 1);
+
+function addPushbutton3D(id, x, y, capHex){
+  const g = new THREE.Group();
+  g.position.set(x, y, PBD/2);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.56, 0.26, 24), mat(0xbec4c9, {metalness:.75, roughness:.25}));
+  bezel.rotation.x = Math.PI/2; bezel.position.z = 0.13;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.43, 0.16, 24), mat(0x222528, {roughness:.5}));
+  collar.rotation.x = Math.PI/2; collar.position.z = 0.24;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.28, 24), mat(capHex, {roughness:.3, metalness:.05}));
+  cap.rotation.x = Math.PI/2; cap.position.z = 0.36;
+  cap.castShadow = true;
+  [bezel, collar, cap].forEach(m => { m.userData.pb = id; pickControls.push(m); });
+  g.add(bezel, collar, cap);
+  PB_PANEL.add(g);
+  pbCapMeshes[id] = cap;
+}
+
+function addSelector3D(id, x, y, is3Pos, barHex=0x24272c){
+  const g = new THREE.Group();
+  g.position.set(x, y, PBD/2);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.54, 0.24, 24), mat(0xbec4c9, {metalness:.75, roughness:.25}));
+  bezel.rotation.x = Math.PI/2; bezel.position.z = 0.12;
+  const knobG = new THREE.Group();
+  knobG.position.z = 0.26;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.37, 0.20, 20), mat(0x1f2226, {roughness:.45}));
+  base.rotation.x = Math.PI/2;
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.30), mat(barHex, {roughness:.4}));
+  bar.position.z = 0.14;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.32), mat(0xf2f4f2, {roughness:.3}));
+  stripe.position.set(0, 0.14, 0.15);
+  knobG.add(base, bar, stripe);
+  [bezel, base, bar, stripe].forEach(m => { m.userData.sw = id; pickControls.push(m); });
+  g.add(bezel, knobG);
+  PB_PANEL.add(g);
+  swKnobMeshes[id] = {knob: knobG, is3Pos};
+}
+
+const PB_DEFS = [
+  {id:'PB1', y:9.25, color:0x1e8f48, type:'NO', tag:'PB1 (Green NO)'},
+  {id:'PB2', y:7.60, color:0xc82a23, type:'NC', tag:'PB2 (Red NC)'},
+  {id:'PB3', y:5.95, color:0x1e8f48, type:'NO', tag:'PB3 (Green NO)'},
+  {id:'PB4', y:4.30, color:0xc82a23, type:'NC', tag:'PB4 (Red NC)'},
+  {id:'PB5', y:2.55, color:0x222528, type:'BOTH', tag:'PB5 (Black NO/NC)'},
+  {id:'PB6', y:1.00, color:0x222528, type:'BOTH', tag:'PB6 (Black NO/NC)'}
+];
+
+PB_DEFS.forEach(p => {
+  addPushbutton3D(p.id, -2.55, p.y, p.color);
+  if(p.type === 'NO'){
+    addJack(p.id+'_a', `${p.tag} NO left`, PB_PANEL, new THREE.Vector3(-1.15, p.y, PBD/2), FZ, 0xdcb22a);
+    addJack(p.id+'_b', `${p.tag} NO right`, PB_PANEL, new THREE.Vector3(-0.05, p.y, PBD/2), FZ, 0xdcb22a);
+  } else if(p.type === 'NC'){
+    addJack(p.id+'_a', `${p.tag} NC left`, PB_PANEL, new THREE.Vector3(-1.15, p.y, PBD/2), FZ, 0x1d1f22);
+    addJack(p.id+'_b', `${p.tag} NC right`, PB_PANEL, new THREE.Vector3(-0.05, p.y, PBD/2), FZ, 0x1d1f22);
+  } else {
+    addJack(p.id+'_no_a', `${p.tag} NO left`, PB_PANEL, new THREE.Vector3(-1.15, p.y+0.34, PBD/2), FZ, 0xdcb22a);
+    addJack(p.id+'_no_b', `${p.tag} NO right`, PB_PANEL, new THREE.Vector3(-0.05, p.y+0.34, PBD/2), FZ, 0xdcb22a);
+    addJack(p.id+'_nc_a', `${p.tag} NC left`, PB_PANEL, new THREE.Vector3(-1.15, p.y-0.34, PBD/2), FZ, 0x1d1f22);
+    addJack(p.id+'_nc_b', `${p.tag} NC right`, PB_PANEL, new THREE.Vector3(-0.05, p.y-0.34, PBD/2), FZ, 0x1d1f22);
+  }
+});
+
+// Selector & field switches on right side of left panel
+addSelector3D('SS1', 0.95, 9.25, true);
+addJack('SS1_H', 'H.O.A. (SS1) HAND', PB_PANEL, new THREE.Vector3(1.98, 9.25, PBD/2), FZ, 0xdcb22a);
+addJack('SS1_C', 'H.O.A. (SS1) COM',  PB_PANEL, new THREE.Vector3(2.65, 9.25, PBD/2), FZ, 0xeef0ee);
+addJack('SS1_A', 'H.O.A. (SS1) AUTO', PB_PANEL, new THREE.Vector3(3.32, 9.25, PBD/2), FZ, 0xdcb22a);
+
+addSelector3D('SS2', 0.95, 7.60, true);
+addJack('SS2_H', 'SS2 HAND (NO)', PB_PANEL, new THREE.Vector3(1.98, 7.60, PBD/2), FZ, 0xdcb22a);
+addJack('SS2_C', 'SS2 COM', PB_PANEL, new THREE.Vector3(2.65, 7.60, PBD/2), FZ, 0xeef0ee);
+addJack('SS2_A', 'SS2 AUTO (NO)', PB_PANEL, new THREE.Vector3(3.32, 7.60, PBD/2), FZ, 0xdcb22a);
+
+// SW3: Maintained Master Disconnect Switch
+addSelector3D('SS3', 0.95, 5.95, false, 0x9c231e);
+addJack('SS3_a', 'SW3 (Master Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 5.95, PBD/2), FZ, 0xc42f27);
+addJack('SS3_b', 'SW3 (Master Switch) right', PB_PANEL, new THREE.Vector3(3.18, 5.95, PBD/2), FZ, 0xc42f27);
+
+// FS2: Normally Closed Float Switch
+addSelector3D('SS4', 0.95, 4.30, false);
+addJack('SS4_a', 'FS2 (NC Float Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 4.30, PBD/2), FZ, 0x1d1f22);
+addJack('SS4_b', 'FS2 (NC Float Switch) right', PB_PANEL, new THREE.Vector3(3.18, 4.30, PBD/2), FZ, 0x1d1f22);
+
+// PS4: Normally Open Pressure Switch
+addSelector3D('SS5', 0.95, 2.55, false);
+addJack('SS5_a', 'PS4 (NO Pressure Switch) left',  PB_PANEL, new THREE.Vector3(2.12, 2.55, PBD/2), FZ, 0xdcb22a);
+addJack('SS5_b', 'PS4 (NO Pressure Switch) right', PB_PANEL, new THREE.Vector3(3.18, 2.55, PBD/2), FZ, 0xdcb22a);
+
+// ---- 2. MIDDLE STATION: 24V DC Power Supply ----
+const PS_PANEL = new THREE.Group();
+PS_PANEL.position.set(-1.3, 0, -2.0);
+scene.add(PS_PANEL);
+
+const PSW = 5.4, PSH = 3.6, PSD = 4.2;
+const psBody = new THREE.Mesh(new THREE.BoxGeometry(PSW, PSH, PSD), mat(0x466b8c, {roughness:.55}));
+psBody.position.set(0, PSH/2, 0);
+psBody.castShadow = true; psBody.receiveShadow = true;
+PS_PANEL.add(psBody);
+
+const psTex = canvasTex(540, 360);
+const psFace = new THREE.Mesh(new THREE.PlaneGeometry(PSW-0.24, PSH-0.24), new THREE.MeshStandardMaterial({map:psTex.t, roughness:.55}));
+psFace.position.set(0, PSH/2, PSD/2 + 0.005);
+PS_PANEL.add(psFace);
+
+const psSwitch = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.58, 0.30), mat(0x215c36, {roughness:.4}));
+psSwitch.position.set(-1.72, 0.92, PSD/2 + 0.14);
+psSwitch.userData.psSwitch = true;
+pickControls.push(psSwitch);
+PS_PANEL.add(psSwitch);
+
+addJack('PS+', 'Supply +24V', PS_PANEL, new THREE.Vector3(0.55, 0.92, PSD/2), FZ, 0xc42f27);
+addJack('PS-', 'Supply −0V', PS_PANEL, new THREE.Vector3(1.65, 0.92, PSD/2), FZ, 0x1d1f22);
+
+// ---- 3. RIGHT STATION: SAIT Relay, Timer & Pilot Light Console ----
+const RL_PANEL = new THREE.Group();
+RL_PANEL.position.set(8.2, 0, 0.6);
+RL_PANEL.rotation.y = -0.22;
+scene.add(RL_PANEL);
+
+const RLW = 12.6, RLH = 6.2, RLD = 3.2, RLY0 = 2.6;
+const rlMain = new THREE.Mesh(new THREE.BoxGeometry(RLW, RLH, RLD), mat(0x181a1d, {roughness:.62, metalness:.18}));
+rlMain.position.set(0, RLY0 + RLH/2, 0);
+rlMain.castShadow = true; rlMain.receiveShadow = true;
+RL_PANEL.add(rlMain);
+
+const rlBase = new THREE.Mesh(new THREE.BoxGeometry(RLW, RLY0, RLD), mat(0x141619, {roughness:.7}));
+rlBase.position.set(0, RLY0/2, 0);
+rlBase.castShadow = true; rlBase.receiveShadow = true;
+RL_PANEL.add(rlBase);
+
+const APRON_DX = 1.55, APRON_DY = RLY0;
+const APRON_LEN = Math.hypot(APRON_DX, APRON_DY);
+const APRON_ANG = Math.atan2(APRON_DX, APRON_DY);
+const wedgeShape = new THREE.Shape();
+wedgeShape.moveTo(0, 0);
+wedgeShape.lineTo(APRON_DX, 0);
+wedgeShape.lineTo(0, APRON_DY);
+wedgeShape.closePath();
+const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {depth: RLW, bevelEnabled:false});
+wedgeGeo.translate(0, 0, -RLW/2);
+wedgeGeo.rotateY(-Math.PI/2);
+const rlApronBody = new THREE.Mesh(wedgeGeo, mat(0x181a1d, {roughness:.62, metalness:.18}));
+rlApronBody.position.set(0, 0, RLD/2);
+rlApronBody.castShadow = true; rlApronBody.receiveShadow = true;
+RL_PANEL.add(rlApronBody);
+
+const rlHood = new THREE.Mesh(new THREE.BoxGeometry(RLW, 2.5, 0.35), mat(0x1a1c20, {roughness:.65}));
+rlHood.position.set(0, RLY0 + RLH + 1.25, -RLD/2 + 0.18);
+rlHood.castShadow = true;
+RL_PANEL.add(rlHood);
+
+const rlTex = canvasTex(1260, 620);
+const rlFace = new THREE.Mesh(new THREE.PlaneGeometry(RLW-0.06, RLH-0.06), new THREE.MeshStandardMaterial({map:rlTex.t, roughness:.55}));
+rlFace.position.set(0, RLY0 + RLH/2, RLD/2 + 0.006);
+RL_PANEL.add(rlFace);
+
+const APRON_GRP = new THREE.Group();
+APRON_GRP.position.set(0, APRON_DY/2, RLD/2 + APRON_DX/2);
+APRON_GRP.rotation.x = -APRON_ANG;
+RL_PANEL.add(APRON_GRP);
+
+const apronTex = canvasTex(1260, 300);
+const apronFace = new THREE.Mesh(new THREE.PlaneGeometry(RLW-0.08, APRON_LEN-0.06), new THREE.MeshStandardMaterial({map:apronTex.t, roughness:.55}));
+apronFace.position.z = 0.008;
+APRON_GRP.add(apronFace);
+
+// ---- Top-mounted physical relays (CR1/CRA, CR2, TR1, TR2, SSR) ----
+function addClearRelay3D(id, x){
+  const g = new THREE.Group();
+  g.position.set(x, RLY0 + RLH, -0.1);
+  const sock = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.5), mat(0x282a2e, {roughness:.7}));
+  sock.position.y = 0.225;
+  const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.72, 16), mat(0xb5662a, {metalness:.4, roughness:.35}));
+  coil.position.set(-0.18, 0.92, 0);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.65, 0.55), mat(0xd0d6dc, {metalness:.8, roughness:.2}));
+  arm.position.set(0.28, 0.95, 0);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshBasicMaterial({color:0x4a2c12}));
+  led.position.set(0.25, 1.38, 0.35);
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.32, 1.25),
+    new THREE.MeshStandardMaterial({color:0xe8f2fa, transparent:true, opacity:0.36, roughness:.15, metalness:.1}));
+  cover.position.y = 1.12;
+  g.add(sock, coil, arm, led, cover);
+  RL_PANEL.add(g);
+  relayVisuals[id] = {arm, led, coil};
+}
+
+function addTimerRelay3D(id, x){
+  const g = new THREE.Group();
+  g.position.set(x, RLY0 + RLH, -0.05);
+  const sock = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.4, 1.5), mat(0x282a2e));
+  sock.position.y = 0.2;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.65, 1.45), mat(0xd8d3c4, {roughness:.55}));
+  body.position.y = 1.22; body.castShadow = true;
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.14, 24), mat(0x88939c, {roughness:.4}));
+  dial.rotation.x = Math.PI/2; dial.position.set(0, 1.22, 0.74);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.22, 16), mat(0x2e4c78));
+  knob.rotation.x = Math.PI/2; knob.position.set(0, 1.22, 0.80);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({color:0x334433}));
+  led.position.set(-0.58, 1.82, 0.74);
+  g.add(sock, body, dial, knob, led);
+  RL_PANEL.add(g);
+  relayVisuals[id] = {led};
+}
+
+function addSSR3D(x){
+  const g = new THREE.Group();
+  g.position.set(x, RLY0 + RLH, -0.1);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.75, 0.55), mat(0x9ca4ab, {metalness:.65, roughness:.35}));
+  plate.position.y = 0.9; plate.castShadow = true;
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({color:0x441a1a}));
+  led.position.set(0, 1.45, 0.30);
+  g.add(plate, led);
+  RL_PANEL.add(g);
+  relayVisuals.SSR = {led};
+}
+
+addClearRelay3D('CR1', -4.95);
+addClearRelay3D('CR2', -2.45);
+addTimerRelay3D('TR1', 0.15);
+addTimerRelay3D('TR2', 2.65);
+addSSR3D(5.05);
+
+// ---- Build Control Relay Jacks (CR1 as CRA, CR2) ----
+function buildControlRelayJacks(name, disp, cx){
+  addJack(`${name}_+`, `${disp} Coil +24V (pin 2)`, RL_PANEL, new THREE.Vector3(cx-0.55, 7.95, RLD/2), FZ, 0xc42f27);
+  addJack(`${name}_-`, `${disp} Coil −0V (pin 10)`, RL_PANEL, new THREE.Vector3(cx+0.55, 7.95, RLD/2), FZ, 0x1d1f22);
+  const xs = [cx-0.72, cx, cx+0.72];
+  KRPA_POLES.forEach((pole, idx) => {
+    const px = xs[idx];
+    addJack(`${name}_${pole.no}`,  `${disp} Pole ${pole.p} NO (pin ${pole.no})`,  RL_PANEL, new THREE.Vector3(px, 6.55, RLD/2), FZ, 0xdcb22a);
+    addJack(`${name}_${pole.com}`, `${disp} Pole ${pole.p} COM (pin ${pole.com})`, RL_PANEL, new THREE.Vector3(px, 5.25, RLD/2), FZ, 0xeef0ee);
+    addJack(`${name}_${pole.nc}`,  `${disp} Pole ${pole.p} NC (pin ${pole.nc})`,  RL_PANEL, new THREE.Vector3(px, 3.95, RLD/2), FZ, 0x1d1f22);
+  });
+}
+buildControlRelayJacks('CR1', 'CRA (CR1)', -4.95);
+buildControlRelayJacks('CR2', 'CR2', -2.45);
+
+// ---- Build Timer Relay Jacks (TR1, TR2) ----
+function buildTimerRelayJacks(name, cx){
+  addJack(`${name}_+`, `${name} Coil +24V`, RL_PANEL, new THREE.Vector3(cx-0.55, 7.95, RLD/2), FZ, 0xc42f27);
+  addJack(`${name}_-`, `${name} Coil −0V`, RL_PANEL, new THREE.Vector3(cx+0.55, 7.95, RLD/2), FZ, 0x1d1f22);
+  const xs = [cx-0.58, cx+0.58];
+  TIMER_POLES.forEach((pole, idx) => {
+    const px = xs[idx];
+    addJack(`${name}_${pole.no}`,  `${name} NO (pin ${pole.no})`,  RL_PANEL, new THREE.Vector3(px, 6.65, RLD/2), FZ, 0xdcb22a);
+    addJack(`${name}_${pole.com}`, `${name} COM (pin ${pole.com})`, RL_PANEL, new THREE.Vector3(px, 5.55, RLD/2), FZ, 0xeef0ee);
+    addJack(`${name}_${pole.nc}`,  `${name} NC (pin ${pole.nc})`,  RL_PANEL, new THREE.Vector3(px, 4.45, RLD/2), FZ, 0x1d1f22);
+  });
+}
+buildTimerRelayJacks('TR1', 0.15);
+buildTimerRelayJacks('TR2', 2.65);
+
+// ---- Build SS Relay Jacks ----
+addJack('SSR_+', 'SS Relay Control +24V', RL_PANEL, new THREE.Vector3(4.55, 7.95, RLD/2), FZ, 0xc42f27);
+addJack('SSR_-', 'SS Relay Control −0V', RL_PANEL, new THREE.Vector3(5.55, 7.95, RLD/2), FZ, 0x1d1f22);
+addJack('SSR_a', 'SS Relay Output NO left', RL_PANEL, new THREE.Vector3(4.55, 6.25, RLD/2), FZ, 0xdcb22a);
+addJack('SSR_b', 'SS Relay Output NO right', RL_PANEL, new THREE.Vector3(5.55, 6.25, RLD/2), FZ, 0xdcb22a);
+
+// ---- Build 4 Pilot Lights on Lower Sloped Apron (G1, R1, R2, G2) ----
+const LAMP_DEFS = [
+  {id:'G1', x:-3.75, offCol:0x1b4d2c, onCol:0x32f078, label:'Left Green Light'},
+  {id:'R1', x:-1.25, offCol:0x591b18, onCol:0xff3b30, label:'Left Red Light'},
+  {id:'R2', x: 1.25, offCol:0x591b18, onCol:0xff3b30, label:'Right Red Light'},
+  {id:'G2', x: 3.75, offCol:0x1b4d2c, onCol:0x32f078, label:'Right Green Light'}
+];
+
+LAMP_DEFS.forEach(L => {
+  const g = new THREE.Group();
+  g.position.set(L.x, 0.42, 0.01);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.62, 0.28, 24), mat(0xc4cacf, {metalness:.75, roughness:.25}));
+  bezel.rotation.x = Math.PI/2; bezel.position.z = 0.14;
+  const domeMat = new THREE.MeshStandardMaterial({
+    color: L.offCol, emissive: L.onCol, emissiveIntensity: 0,
+    roughness: 0.22, metalness: 0.05
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.45, 22, 16, 0, Math.PI*2, 0, Math.PI/2), domeMat);
+  dome.rotation.x = Math.PI/2; dome.position.z = 0.24;
+  dome.castShadow = true;
+  const halo = new THREE.PointLight(L.onCol, 0, 4.5);
+  halo.position.set(0, 0, 0.85);
+  g.add(bezel, dome, halo);
+  APRON_GRP.add(g);
+  lampVisuals[L.id] = {domeMat, halo, offCol:L.offCol, onCol:L.onCol};
+
+  addJack(`${L.id}_+`, `${L.label} +24V (red)`, APRON_GRP, new THREE.Vector3(L.x - 0.56, -0.78, 0.01), FZ, 0xc42f27);
+  addJack(`${L.id}_-`, `${L.label} −0V (black)`, APRON_GRP, new THREE.Vector3(L.x + 0.56, -0.78, 0.01), FZ, 0x1d1f22);
+});
+
+// ================= draw panel textures =================
+function drawContactH(ctx, x1, x2, y, isNC, color='#e4e7e4'){
+  const mx = (x1+x2)/2;
+  ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x1, y); ctx.lineTo(mx-8, y);
+  ctx.moveTo(mx-8, y-14); ctx.lineTo(mx-8, y+14);
+  ctx.moveTo(mx+8, y-14); ctx.lineTo(mx+8, y+14);
+  ctx.moveTo(mx+8, y); ctx.lineTo(x2, y);
+  if(isNC){ ctx.moveTo(mx-14, y+14); ctx.lineTo(mx+14, y-14); }
+  ctx.stroke();
+}
+
+function drawContactV(ctx, x, y1, y2, isNC, color='#e4e7e4'){
+  const my = (y1+y2)/2;
+  ctx.strokeStyle = color; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(x, y1); ctx.lineTo(x, my-7);
+  ctx.moveTo(x-12, my-7); ctx.lineTo(x+12, my-7);
+  ctx.moveTo(x-12, my+7); ctx.lineTo(x+12, my+7);
+  ctx.moveTo(x, my+7); ctx.lineTo(x, y2);
+  if(isNC){ ctx.moveTo(x-13, my+12); ctx.lineTo(x+13, my-12); }
+  ctx.stroke();
+}
+
+function drawPBPanel(){
+  const {ctx, c} = pbTex;
+  const px = x => (x + PBW/2) * 100;
+  const py = y => (PBH - y) * 100;
+  ctx.fillStyle = '#1b1d20'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = '#383d42'; ctx.lineWidth = 4; ctx.strokeRect(10, 10, c.width-20, c.height-20);
+
+  // Red plates for SS1 (H.O.A.) and SS2
+  [9.25, 7.60].forEach((sy, idx) => {
+    const rx = px(1.62), ry = py(sy + 0.66), rw = 204, rh = 112;
+    ctx.fillStyle = idx===0 ? '#c93832' : '#8c312e'; ctx.fillRect(rx, ry, rw, rh);
+    ctx.fillStyle = '#f4f4f2'; ctx.font = '700 17px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('HAND', px(1.98), py(sy+0.42));
+    ctx.fillText('COM',  px(2.65), py(sy+0.42));
+    ctx.fillText('AUTO', px(3.32), py(sy+0.42));
+    drawContactH(ctx, px(2.14), px(2.50), py(sy), false, '#fff');
+    drawContactH(ctx, px(2.80), px(3.16), py(sy), false, '#fff');
+    ctx.fillStyle = idx===0 ? '#ffd34d' : '#c0c7ce'; ctx.font = '700 16px "Barlow Condensed", sans-serif';
+    ctx.fillText('HAND  OFF  AUTO', px(0.95), py(sy+0.64));
+    ctx.fillStyle = idx===0 ? '#ffd34d' : '#8b959e'; ctx.font = '700 15px "IBM Plex Mono", monospace';
+    ctx.fillText(idx===0 ? 'H.O.A.' : 'SS2', px(0.95), py(sy-0.70));
+  });
+
+  // SW3 (Master), FS2 (NC Float), PS4 (NO Pressure)
+  const swDefs = [
+    {y:5.95, tag:'SW3 · MASTER', sub:'SW3', nc:false, col:'#ff8a80', isMaster:true},
+    {y:4.30, tag:'FS2 · FLOAT (NC)', sub:'FS2', nc:true, col:'#ffd34d', isMaster:false},
+    {y:2.55, tag:'PS4 · PRESS (NO)', sub:'PS4', nc:false, col:'#ffd34d', isMaster:false}
+  ];
+  swDefs.forEach(s => {
+    if(s.isMaster){
+      // Single-pole maintained switch graphic
+      const x1 = px(2.30), x2 = px(3.00), ym = py(s.y);
+      ctx.strokeStyle = '#ff9a91'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x1, ym); ctx.lineTo(x1+14, ym);
+      ctx.moveTo(x2-14, ym); ctx.lineTo(x2, ym);
+      ctx.moveTo(x1+14, ym); ctx.lineTo(x2-14, ym-14);
+      ctx.stroke();
+    } else {
+      drawContactH(ctx, px(2.30), px(3.00), py(s.y), s.nc);
+    }
+    ctx.fillStyle = s.col;
+    ctx.font = '700 19px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(s.tag, px(2.65), py(s.y+0.48));
+    ctx.fillStyle = s.col; ctx.font = '700 15px "IBM Plex Mono", monospace';
+    ctx.fillText(s.sub, px(0.95), py(s.y-0.70));
+  });
+
+  // Pushbutton symbols & labels
+  PB_DEFS.forEach(p => {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b959e';
+    ctx.font = '700 18px "Barlow Condensed", sans-serif';
+    ctx.fillText(p.id, px(-0.60), py(p.y + (p.type==='BOTH'?0.66:0.46)));
+    if(p.type === 'NO') drawContactH(ctx, px(-0.96), px(-0.24), py(p.y), false);
+    else if(p.type === 'NC') drawContactH(ctx, px(-0.96), px(-0.24), py(p.y), true);
+    else {
+      drawContactH(ctx, px(-0.96), px(-0.24), py(p.y+0.34), false);
+      drawContactH(ctx, px(-0.96), px(-0.24), py(p.y-0.34), true);
+    }
+  });
+  pbTex.t.needsUpdate = true;
+}
+
+function drawPSFace(){
+  const {ctx, c} = psTex;
+  ctx.fillStyle = '#dde0dc'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#2d4e6e'; ctx.fillRect(0, 0, c.width, 46);
+  ctx.fillStyle = '#ffffff'; ctx.font = '700 24px "Barlow Condensed", sans-serif';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText('BK PRECISION  ·  24V DC POWER SUPPLY', 18, 24);
+
+  ctx.fillStyle = S.elec.short ? '#521313' : '#1b1515';
+  ctx.fillRect(22, 66, 236, 108);
+  ctx.fillRect(282, 66, 236, 108);
+  ctx.fillStyle = S.elec.short ? '#ffdf6b' : '#ff5e42';
+  ctx.font = '600 54px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
+  ctx.fillText(S.elec.psV.toFixed(1), 208, 122);
+  ctx.fillText(S.elec.psI.toFixed(2), 468, 122);
+  ctx.font = '500 22px "IBM Plex Mono", monospace';
+  ctx.fillText('V', 242, 134); ctx.fillText('A', 502, 134);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#9e7d76'; ctx.font = '600 16px "Barlow Condensed", sans-serif';
+  ctx.fillText('VOLTS', 32, 84); ctx.fillText(S.elec.short ? 'OVERLOAD!' : 'AMPS', 292, 84);
+
+  ctx.fillStyle = '#1e242a'; ctx.font = '700 22px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('POWER', 98, 206);
+  ctx.fillStyle = S.supply.on ? '#1f7a44' : '#6c757d';
+  ctx.fillText(S.supply.on ? 'ON' : 'OFF', 98, 326);
+  ctx.fillStyle = '#c42f27'; ctx.fillText('+24V', 325, 206);
+  ctx.fillStyle = '#1e242a'; ctx.fillText('−0V', 435, 206);
+  ctx.fillStyle = '#4f5a64'; ctx.font = '600 18px "Barlow Condensed", sans-serif';
+  ctx.fillText('OUTPUT  24V DC FIXED', 380, 326);
+  psTex.t.needsUpdate = true;
+}
+
+function drawRLFace(){
+  const {ctx, c} = rlTex;
+  const px = x => (x + RLW/2) * 100;
+  const py = y => (RLY0 + RLH - y) * 100;
+  ctx.fillStyle = '#181a1d'; ctx.fillRect(0, 0, c.width, c.height);
+
+  const divs = [-3.70, -1.15, 1.40, 3.90];
+  ctx.strokeStyle = '#6f777f'; ctx.lineWidth = 2;
+  ctx.strokeRect(12, 12, c.width-24, c.height-24);
+  divs.forEach(dx => {
+    ctx.beginPath(); ctx.moveTo(px(dx), 12); ctx.lineTo(px(dx), c.height-12); ctx.stroke();
+  });
+
+  [{name:'CRA (CR1)', cx:-4.95, hi:true}, {name:'CR2', cx:-2.45, hi:false}].forEach(r => {
+    ctx.fillStyle = r.hi ? '#ffd34d' : '#c5ccd2';
+    ctx.font = '700 24px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`RELAY · ${r.name}`, px(r.cx), py(3.05));
+    ctx.font = '600 18px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#d4d9dd';
+    ctx.fillText('24VDC', px(r.cx), py(7.52));
+    ctx.fillStyle = '#ff7b73'; ctx.fillText('+2', px(r.cx-0.55), py(8.38));
+    ctx.fillStyle = '#b4bcc4'; ctx.fillText('−10', px(r.cx+0.55), py(8.38));
+
+    const xs = [r.cx-0.72, r.cx, r.cx+0.72];
+    KRPA_POLES.forEach((pole, idx) => {
+      const colX = px(xs[idx]);
+      drawContactV(ctx, colX, py(6.35), py(5.45), false);
+      drawContactV(ctx, colX, py(5.05), py(4.15), true);
+      ctx.fillStyle = '#f0d878'; ctx.font = '600 16px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
+      ctx.fillText(pole.no, colX-24, py(6.55)+5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(pole.com, colX-24, py(5.25)+5);
+      ctx.fillStyle = '#aeb6be';
+      ctx.fillText(pole.nc, colX-24, py(3.95)+5);
+    });
+  });
+
+  [{name:'TR1', cx:0.15}, {name:'TR2', cx:2.65}].forEach(t => {
+    ctx.fillStyle = '#c5ccd2'; ctx.font = '700 22px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`TIMER RELAY · ${t.name}`, px(t.cx), py(3.05));
+    ctx.font = '600 17px "IBM Plex Mono", monospace';
+    ctx.fillText('24VDC', px(t.cx), py(7.52));
+    ctx.fillStyle = '#ff7b73'; ctx.fillText('+', px(t.cx-0.55), py(8.38));
+    ctx.fillStyle = '#b4bcc4'; ctx.fillText('−', px(t.cx+0.55), py(8.38));
+    const xs = [t.cx-0.58, t.cx+0.58];
+    TIMER_POLES.forEach((pole, idx) => {
+      const colX = px(xs[idx]);
+      drawContactV(ctx, colX, py(6.45), py(5.75), false);
+      drawContactV(ctx, colX, py(5.35), py(4.65), true);
+      ctx.fillStyle = '#c8d0d6'; ctx.font = '600 15px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
+      ctx.fillText(pole.no, colX-24, py(6.65)+5);
+      ctx.fillText(pole.com, colX-24, py(5.55)+5);
+      ctx.fillText(pole.nc, colX-24, py(4.45)+5);
+    });
+  });
+
+  ctx.fillStyle = '#c5ccd2'; ctx.font = '700 22px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SS RELAY', px(5.05), py(5.55));
+  ctx.font = '600 17px "IBM Plex Mono", monospace';
+  ctx.fillText('24VDC', px(5.05), py(7.52));
+  ctx.fillStyle = '#ff7b73'; ctx.fillText('+', px(4.55), py(8.38));
+  ctx.fillStyle = '#b4bcc4'; ctx.fillText('−', px(5.55), py(8.38));
+  drawContactH(ctx, px(4.74), px(5.36), py(6.25), false);
+
+  ctx.fillStyle = '#f6f7f5'; ctx.fillRect(px(4.25), py(3.85), 160, 74);
+  ctx.fillStyle = '#c42f27'; ctx.font = '700 34px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SAIT', px(5.05), py(3.48));
+  ctx.fillStyle = '#1b2127'; ctx.font = '600 13px "IBM Plex Sans", sans-serif';
+  ctx.fillText('ELEC-256 TRAINER', px(5.05), py(3.22));
+  rlTex.t.needsUpdate = true;
+}
+
+function drawApronFace(){
+  const {ctx, c} = apronTex;
+  const px = x => (x + RLW/2) * 100;
+  const py = y => (APRON_LEN/2 - y) * 100;
+  ctx.fillStyle = '#181a1d'; ctx.fillRect(0, 0, c.width, c.height);
+
+  LAMP_DEFS.forEach(L => {
+    const cx = px(L.x);
+    ctx.fillStyle = L.id[0]==='G' ? '#70eb9e' : '#ff847d';
+    ctx.font = '700 28px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(L.id[0], cx, py(1.16));
+
+    const yj = py(-0.78);
+    ctx.strokeStyle = '#d4d9dd'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx-34, yj); ctx.lineTo(cx-10, yj);
+    ctx.moveTo(cx+10, yj); ctx.lineTo(cx+34, yj);
+    ctx.moveTo(cx-10, yj-11); ctx.lineTo(cx-10, yj+11); ctx.lineTo(cx+10, yj); ctx.closePath();
+    ctx.moveTo(cx+10, yj-11); ctx.lineTo(cx+10, yj+11);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff7b73'; ctx.font = '700 18px "IBM Plex Mono", monospace';
+    ctx.fillText('+', px(L.x-0.56), py(-1.18));
+    ctx.fillStyle = '#b4bcc4';
+    ctx.fillText('−', px(L.x+0.56), py(-1.18));
+    ctx.fillStyle = '#9aa4ad'; ctx.font = '600 15px "IBM Plex Mono", monospace';
+    ctx.fillText('24VDC', cx, py(-1.18));
+  });
+  apronTex.t.needsUpdate = true;
+}
+
+drawPBPanel();
+drawPSFace();
+drawRLFace();
+drawApronFace();
+
+// ================= leads meshes =================
+const leadGroup = new THREE.Group();
+scene.add(leadGroup);
+const PLUG_H = 0.34;
+
+function stackAt(id){
+  const arr = [];
+  for(const L of S.leads){
+    if(L.a === id) arr.push([L, 'a']);
+    if(L.b === id) arr.push([L, 'b']);
+  }
+  return arr;
+}
+function disposeGroup(g){
+  while(g.children.length){
+    const o = g.children.pop();
+    o.traverse(m => { if(m.geometry) m.geometry.dispose(); });
+  }
+}
+function rebuildLeads(){
+  disposeGroup(leadGroup);
+  const endPts = {};
+  const counts = {};
+  for(const L of S.leads){
+    for(const end of ['a', 'b']){
+      const id = L[end], j = JMAP[id];
+      const k = counts[id] || 0; counts[id] = k + 1;
+      const plug = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.145, 0.16, PLUG_H, 14),
+        mat(LEAD_COLORS[L.color], {roughness:.4})
+      );
+      plug.quaternion.setFromUnitVectors(UP, j.normal);
+      plug.position.copy(j.tip).addScaledVector(j.normal, PLUG_H/2 + k*PLUG_H);
+      plug.castShadow = true;
+      plug.userData = {jack: id, lead: L.id};
+      leadGroup.add(plug);
+      endPts[L.id+end] = {p: j.tip.clone().addScaledVector(j.normal, (k+1)*PLUG_H), n: j.normal};
+    }
+  }
+  for(const L of S.leads){
+    const A = endPts[L.id+'a'], B = endPts[L.id+'b'];
+    const d = A.p.distanceTo(B.p);
+    const out = Math.min(1.6, 0.45 + d*0.09);
+    const a1 = A.p.clone().addScaledVector(A.n, out);
+    const b1 = B.p.clone().addScaledVector(B.n, out);
+    const mid = a1.clone().add(b1).multiplyScalar(0.5);
+    mid.z += Math.min(2.6, 0.4 + d*0.12);
+    mid.y = Math.max(0.28, mid.y - Math.min(1.9, 0.25 + d*0.10));
+    const curve = new THREE.CatmullRomCurve3([A.p, a1, mid, b1, B.p]);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 44, 0.055, 8, false),
+      mat(LEAD_COLORS[L.color], {roughness:.45})
+    );
+    tube.castShadow = true;
+    tube.userData = {lead: L.id};
+    leadGroup.add(tube);
+  }
+  $('leadCount').textContent = S.leads.length + ' lead' + (S.leads.length === 1 ? '' : 's');
+}
+
+// ================= electrical circuit & relay solver =================
+function gauss(A, b){
+  const n = b.length;
+  for(let c=0; c<n; c++){
+    let p = c;
+    for(let r=c+1; r<n; r++) if(Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if(p !== c){ const t=A[c]; A[c]=A[p]; A[p]=t; const tb=b[c]; b[c]=b[p]; b[p]=tb; }
+    const d = A[c][c]; if(Math.abs(d) < 1e-30) continue;
+    for(let r=c+1; r<n; r++){
+      const f = A[r][c] / d; if(!f) continue;
+      for(let k=c; k<n; k++) A[r][k] -= f * A[c][k];
+      b[r] -= f * b[c];
+    }
+  }
+  const x = new Float64Array(n);
+  for(let r=n-1; r>=0; r--){
+    let s = b[r];
+    for(let k=r+1; k<n; k++) s -= A[r][k] * x[k];
+    x[r] = A[r][r] ? s / A[r][r] : 0;
+  }
+  return x;
+}
+
+function solveOnce(state){
+  const N = JACKS.length;
+  const g = JIDX['PS-'];
+  const A = []; for(let i=0; i<N; i++) A.push(new Float64Array(N));
+  const b = new Float64Array(N);
+  const st = (id1, id2, y) => {
+    const i = JIDX[id1], j = JIDX[id2];
+    if(i === j || i == null || j == null) return;
+    A[i][i] += y; A[j][j] += y; A[i][j] -= y; A[j][i] -= y;
+  };
+  const Y_WIRE = 25.0; // 0.04 ohm
+
+  for(const L of state.leads) st(L.a, L.b, Y_WIRE);
+
+  if(state.pb.PB1)  st('PB1_a', 'PB1_b', Y_WIRE);
+  if(!state.pb.PB2) st('PB2_a', 'PB2_b', Y_WIRE);
+  if(state.pb.PB3)  st('PB3_a', 'PB3_b', Y_WIRE);
+  if(!state.pb.PB4) st('PB4_a', 'PB4_b', Y_WIRE);
+  if(state.pb.PB5)  st('PB5_no_a', 'PB5_no_b', Y_WIRE); else st('PB5_nc_a', 'PB5_nc_b', Y_WIRE);
+  if(state.pb.PB6)  st('PB6_no_a', 'PB6_no_b', Y_WIRE); else st('PB6_nc_a', 'PB6_nc_b', Y_WIRE);
+
+  if(state.sw.SS1 === -1) st('SS1_H', 'SS1_C', Y_WIRE);
+  if(state.sw.SS1 ===  1) st('SS1_A', 'SS1_C', Y_WIRE);
+  if(state.sw.SS2 === -1) st('SS2_H', 'SS2_C', Y_WIRE);
+  if(state.sw.SS2 ===  1) st('SS2_A', 'SS2_C', Y_WIRE);
+  if(state.sw.SS3) st('SS3_a', 'SS3_b', Y_WIRE);
+  if(state.sw.SS4) st('SS4_a', 'SS4_b', Y_WIRE);
+  if(state.sw.SS5) st('SS5_a', 'SS5_b', Y_WIRE);
+
+  ['CR1', 'CR2'].forEach(r => {
+    KRPA_POLES.forEach(p => {
+      if(state.relays[r]) st(`${r}_${p.com}`, `${r}_${p.no}`, Y_WIRE);
+      else                st(`${r}_${p.com}`, `${r}_${p.nc}`, Y_WIRE);
+    });
+  });
+  ['TR1', 'TR2'].forEach(t => {
+    TIMER_POLES.forEach(p => {
+      if(state.relays[t]) st(`${t}_${p.com}`, `${t}_${p.no}`, Y_WIRE);
+      else                st(`${t}_${p.com}`, `${t}_${p.nc}`, Y_WIRE);
+    });
+  });
+  if(state.relays.SSR) st('SSR_a', 'SSR_b', Y_WIRE);
+
+  ['CR1', 'CR2', 'TR1', 'TR2', 'SSR'].forEach(r => st(`${r}_+`, `${r}_-`, 1/480));
+  LAMP_DEFS.forEach(L => st(`${L.id}_+`, `${L.id}_-`, 1/1000));
+
+  for(let i=0; i<N; i++) A[i][i] += 1e-7;
+
+  const Y_SUP = 2.0;
+  if(state.supplyOn){
+    st('PS+', 'PS-', Y_SUP);
+    b[JIDX['PS+']] += V_SUP * Y_SUP;
+    b[g] -= V_SUP * Y_SUP;
+  }
+
+  for(let j=0; j<N; j++) A[g][j] = 0;
+  A[g][g] = 1; b[g] = 0;
+
+  const x = gauss(A, b);
+  let Isup = state.supplyOn ? (V_SUP - (x[JIDX['PS+']] - x[g])) * Y_SUP : 0;
+  let short = false;
+  if(state.supplyOn && Isup > I_LIM){
+    const k = I_LIM / Isup;
+    for(let i=0; i<N; i++) x[i] *= k;
+    Isup = I_LIM;
+    short = true;
+  }
+  const v = id => x[JIDX[id]];
+  const psV = state.supplyOn ? (short ? v('PS+') - v('PS-') : V_SUP) : 0;
+  return {v, psV, psI: Isup, short};
+}
+
+function settleCircuit(state, maxIter=10){
+  let sol;
+  for(let it=0; it<maxIter; it++){
+    sol = solveOnce(state);
+    let changed = false;
+    ['CR1', 'CR2', 'SSR'].forEach(r => {
+      const dv = sol.v(`${r}_+`) - sol.v(`${r}_-`);
+      const next = state.supplyOn && !sol.short && dv >= 16.0;
+      if(state.relays[r] !== next){ state.relays[r] = next; changed = true; }
+    });
+    if(!changed) break;
+  }
+  const lamps = {}, lampRev = {}, coilRev = {};
+  LAMP_DEFS.forEach(L => {
+    const dv = sol.v(`${L.id}_+`) - sol.v(`${L.id}_-`);
+    lamps[L.id] = state.supplyOn && !sol.short && dv >= 16.0;
+    lampRev[L.id] = state.supplyOn && !sol.short && dv <= -16.0;
+  });
+  ['CR1', 'CR2', 'TR1', 'TR2', 'SSR'].forEach(r => {
+    const dv = sol.v(`${r}_+`) - sol.v(`${r}_-`);
+    coilRev[r] = state.supplyOn && !sol.short && dv <= -16.0;
+  });
+  return {sol, lamps, lampRev, coilRev};
+}
+
+// Union-find over leads only (for Practice step checks)
+let UF = {};
+function buildUF(){
+  UF = {};
+  for(const j of JACKS) UF[j.id] = j.id;
+  const f = a => { while(UF[a] !== a){ UF[a] = UF[UF[a]]; a = UF[a]; } return a; };
+  for(const L of S.leads) UF[f(L.a)] = f(L.b);
+  UF._f = f;
+}
+const same = (a, b) => UF._f(a) === UF._f(b);
+
+function recompute(){
+  buildUF();
+  const sim = {leads:S.leads, pb:S.pb, sw:S.sw, relays:S.relays, supplyOn:S.supply.on};
+  const out = settleCircuit(sim);
+  const now = performance.now();
+  ['TR1', 'TR2'].forEach(t => {
+    const dv = out.sol.v(`${t}_+`) - out.sol.v(`${t}_-`);
+    const powered = S.supply.on && !out.sol.short && dv >= 16.0;
+    if(powered){
+      if(!S.timerCoil[t]){ S.timerCoil[t] = true; S.timerStart[t] = now; }
+      else if(now - S.timerStart[t] >= 2500 && !S.relays[t]){ S.relays[t] = true; settleCircuit(sim); }
+    } else {
+      S.timerCoil[t] = false; S.timerStart[t] = null; S.relays[t] = false;
+    }
+  });
+
+  S.elec = {
+    psV: out.sol.psV, psI: out.sol.psI, short: out.sol.short,
+    lamps: out.lamps, lampRev: out.lampRev, coilRev: out.coilRev,
+    v: out.sol.v
+  };
+
+  if(S.elec.short && S.supply.on){
+    toast('Short circuit! 24V supply tripped into overload protection.', 'bad');
+  }
+  Object.entries(out.lampRev).forEach(([k, rev]) => {
+    if(rev) toast(`${k} LED polarity is reversed (+ and − swapped).`, 'bad');
+  });
+  Object.entries(out.coilRev).forEach(([k, rev]) => {
+    if(rev) toast(`${k==='CR1'?'CRA (CR1)':k} coil polarity is reversed (+24V goes to red pin 2, −0V to black pin 10).`, 'bad');
+  });
+
+  update3DStates();
+  updateHud();
+  if(S.mode === 'practice'){
+    updateLiveChecklist();
+    checkPracticeStep();
+  }
+  updateLiveSchem();
+}
+
+function update3DStates(){
+  Object.entries(pbCapMeshes).forEach(([id, mesh]) => {
+    mesh.position.z = S.pb[id] ? 0.25 : 0.36;
+  });
+  Object.entries(swKnobMeshes).forEach(([id, o]) => {
+    if(o.is3Pos) o.knob.rotation.z = -S.sw[id] * 0.65;
+    else o.knob.rotation.z = S.sw[id] ? -0.58 : 0.58;
+  });
+  psSwitch.material.color.set(S.supply.on ? 0x2fd66c : 0x224a30);
+  psSwitch.material.emissive.set(S.supply.on ? 0x16803c : 0x000000);
+  ['CR1', 'CR2'].forEach(r => {
+    const on = S.relays[r];
+    relayVisuals[r].led.material.color.set(on ? 0xff9d00 : 0x4a2c12);
+    relayVisuals[r].arm.position.x = on ? 0.16 : 0.28;
+    relayVisuals[r].arm.rotation.z = on ? 0.12 : 0;
+  });
+  ['TR1', 'TR2'].forEach(t => {
+    relayVisuals[t].led.material.color.set(S.relays[t] ? 0x33ff66 : S.timerCoil[t] ? 0xffb000 : 0x334433);
+  });
+  relayVisuals.SSR.led.material.color.set(S.relays.SSR ? 0xff3b30 : 0x441a1a);
+  LAMP_DEFS.forEach(L => {
+    const on = !!S.elec.lamps[L.id];
+    const vis = lampVisuals[L.id];
+    vis.domeMat.color.set(on ? vis.onCol : vis.offCol);
+    vis.domeMat.emissiveIntensity = on ? 1.55 : 0;
+    vis.halo.intensity = on ? 2.2 : 0;
+  });
+  drawPSFace();
+}
+
+// ================= automated functional & wiring grader =================
+function detectDevices(){
+  const connected = id => S.leads.some(L => L.a === id || L.b === id);
+  const hoaId = ['SS1', 'SS2'].find(s => connected(s+'_C') || connected(s+'_H') || connected(s+'_A')) || 'SS1';
+  const craId = ['CR1', 'CR2'].find(r => connected(r+'_+') || connected(r+'_-')) || 'CR1';
+  return {hoaId, sw3Id:'SS3', fs2Id:'SS4', ps4Id:'SS5', craId};
+}
+
+function gradePractical(){
+  const stackBad = JACKS.filter(j => stackAt(j.id).length > 2).map(j => j.id);
+  const plusLeads = S.leads.filter(L => L.a === 'PS+' || L.b === 'PS+');
+  const minusLeads = S.leads.filter(L => L.a === 'PS-' || L.b === 'PS-');
+  const colorsOk = plusLeads.length > 0 && minusLeads.length > 0 &&
+    plusLeads.every(L => L.color === 'red') && minusLeads.every(L => L.color === 'black');
+
+  const dev = detectDevices();
+  const sim = {
+    leads: S.leads,
+    pb: {PB1:false, PB2:false, PB3:false, PB4:false, PB5:false, PB6:false},
+    sw: {SS1:0, SS2:0, SS3:true, SS4:true, SS5:false},
+    relays: {CR1:false, CR2:false, TR1:false, TR2:false, SSR:false},
+    supplyOn: true
+  };
+  const stepRun = () => settleCircuit(sim);
+  const tests = [];
+  const addT = (label, ok, note, pts, max) => tests.push({label, st: ok?'ok':'no', note, pts: ok?pts:0, max});
+
+  // Check 1: SW3 ON, HOA = OFF -> CRA OFF, 1 Green ON, 0 Red ON
+  sim.sw[dev.sw3Id] = true;
+  sim.sw[dev.hoaId] = 0;
+  sim.sw[dev.fs2Id] = true;
+  sim.sw[dev.ps4Id] = true;
+  let r = stepRun();
+  const gCnt1 = (r.lamps.G1?1:0) + (r.lamps.G2?1:0);
+  const rCnt1 = (r.lamps.R1?1:0) + (r.lamps.R2?1:0);
+  const gMain = r.lamps.G1 ? 'G1' : r.lamps.G2 ? 'G2' : 'G1';
+  const offOk = !r.sol.short && !sim.relays[dev.craId] && gCnt1 === 1 && rCnt1 === 0;
+  let offNote = offOk ? 'With SW3 closed and H.O.A. in OFF, CRA stays OFF and the green pilot light is ON.'
+    : r.sol.short ? 'Short circuit across 24V supply!'
+    : sim.relays[dev.craId] ? 'CRA energized while H.O.A. was in OFF! Route CRA coil power through H.O.A. (SS1).'
+    : (r.lampRev.G1 || r.lampRev.G2) ? 'Green pilot light polarity is reversed (+24V to red +, 0V to black −).'
+    : `Expected CRA OFF, 1 Green ON, 0 Red ON. Got: Green=${gCnt1}/2, Red=${rCnt1}/2.`;
+  addT('1. H.O.A. OFF → CRA OFF & Green light ON', offOk, offNote, 2.5, 2.5);
+
+  // Check 2: HAND mode with FS2 closed (PS4 open) -> CRA ON, 1 Red ON, 0 Green ON
+  sim.sw[dev.hoaId] = -1;
+  sim.sw[dev.fs2Id] = true;
+  sim.sw[dev.ps4Id] = false;
+  r = stepRun();
+  const gCnt2 = (r.lamps.G1?1:0) + (r.lamps.G2?1:0);
+  const rCnt2 = (r.lamps.R1?1:0) + (r.lamps.R2?1:0);
+  const rMain = r.lamps.R1 ? 'R1' : r.lamps.R2 ? 'R2' : 'R1';
+  const handOnOk = !r.sol.short && sim.relays[dev.craId] && rCnt2 === 1 && gCnt2 === 0;
+  let handOnNote = handOnOk ? 'In HAND mode with FS2 closed (PS4 open), CRA energizes, Red light turns ON, and Green turns OFF.'
+    : r.sol.short ? 'Short circuit in HAND mode!'
+    : r.coilRev[dev.craId] ? 'CRA coil polarity is reversed (+24V to red pin 2, −0V to black pin 10).'
+    : !sim.relays[dev.craId] ? 'CRA did not energize in HAND mode with FS2 closed. Check SW3 → H.O.A. (COM–HAND) → FS2 → CRA coil (bypassing PS4).'
+    : (r.lampRev.R1 || r.lampRev.R2) ? 'Red pilot light polarity is reversed (+24V to red +, 0V to black −).'
+    : `CRA energized, but lights wrong: expected 1 Red ON, 0 Green ON. Got Red=${rCnt2}/2, Green=${gCnt2}/2.`;
+  addT('2. HAND mode (FS2 closed) → CRA & Red light ON', handOnOk, handOnNote, 2.5, 2.5);
+
+  // Check 3: HAND mode with FS2 open -> CRA OFF, Green ON, Red OFF
+  sim.sw[dev.hoaId] = -1;
+  sim.sw[dev.fs2Id] = false;
+  sim.sw[dev.ps4Id] = true;
+  r = stepRun();
+  const handFs2Ok = handOnOk && !r.sol.short && !sim.relays[dev.craId] && r.lamps[gMain] && !r.lamps[rMain];
+  addT('3. HAND mode (FS2 open) → CRA OFF & Green light ON', handFs2Ok,
+    handFs2Ok ? 'Opening NC float switch FS2 drops CRA in HAND mode (Green ON, Red OFF).'
+      : 'CRA stayed ON in HAND mode when FS2 opened! Wire FS2 in series after the HAND/AUTO junction.', 2.5, 2.5);
+
+  // Check 4: AUTO mode with PS4 open, FS2 closed -> CRA OFF, Green ON
+  sim.sw[dev.hoaId] = 1;
+  sim.sw[dev.fs2Id] = true;
+  sim.sw[dev.ps4Id] = false;
+  r = stepRun();
+  const autoWaitOk = !r.sol.short && !sim.relays[dev.craId] && r.lamps[gMain] && !r.lamps[rMain];
+  addT('4. AUTO mode (PS4 open) → CRA stays OFF', autoWaitOk,
+    autoWaitOk ? 'In AUTO mode with PS4 open, CRA stays OFF and Green light stays ON.'
+      : 'CRA energized in AUTO mode even though PS4 was open! Wire PS4 in series with the H.O.A. AUTO terminal.', 2, 2);
+
+  // Check 5: AUTO mode with PS4 closed & FS2 closed -> CRA ON, Red ON, Green OFF
+  sim.sw[dev.hoaId] = 1;
+  sim.sw[dev.fs2Id] = true;
+  sim.sw[dev.ps4Id] = true;
+  r = stepRun();
+  const autoOnOk = autoWaitOk && !r.sol.short && sim.relays[dev.craId] && r.lamps[rMain] && !r.lamps[gMain];
+  addT('5. AUTO mode (PS4 & FS2 closed) → CRA & Red light ON', autoOnOk,
+    autoOnOk ? 'In AUTO mode with both PS4 and FS2 closed, CRA energizes and Red light turns ON.'
+      : 'Closing PS4 (with FS2 closed) in AUTO mode did not energize CRA. Check H.O.A. AUTO → PS4 → FS2 → CRA coil.', 2.5, 2.5);
+
+  // Check 6: AUTO mode with PS4 closed & FS2 open -> CRA OFF, Green ON
+  sim.sw[dev.hoaId] = 1;
+  sim.sw[dev.fs2Id] = false;
+  sim.sw[dev.ps4Id] = true;
+  r = stepRun();
+  const autoFs2Ok = autoOnOk && !r.sol.short && !sim.relays[dev.craId] && r.lamps[gMain] && !r.lamps[rMain];
+  addT('6. AUTO mode (FS2 open) → CRA OFF & Green light ON', autoFs2Ok,
+    autoFs2Ok ? 'Opening FS2 drops CRA in AUTO mode even when PS4 is closed.'
+      : 'CRA stayed ON in AUTO mode when FS2 opened! FS2 must be in series with both HAND and AUTO.', 2, 2);
+
+  // Check 7: Master switch SW3 OFF de-energizes COMPLETE circuit (CRA, Red, AND Green all OFF!)
+  sim.sw[dev.hoaId] = -1; sim.sw[dev.fs2Id] = true; sim.sw[dev.sw3Id] = true;
+  stepRun();
+  sim.sw[dev.sw3Id] = false;
+  const rKillHand = stepRun();
+  const allOffHand = !rKillHand.sol.short && !sim.relays[dev.craId] &&
+    !rKillHand.lamps.G1 && !rKillHand.lamps.G2 && !rKillHand.lamps.R1 && !rKillHand.lamps.R2;
+
+  sim.sw[dev.hoaId] = 0; sim.sw[dev.sw3Id] = false;
+  const rKillOff = stepRun();
+  const allOffIdle = !rKillOff.sol.short && !sim.relays[dev.craId] &&
+    !rKillOff.lamps.G1 && !rKillOff.lamps.G2 && !rKillOff.lamps.R1 && !rKillOff.lamps.R2;
+
+  const sw3Ok = handOnOk && offOk && allOffHand && allOffIdle;
+  let sw3Note = sw3Ok ? 'Opening maintained switch SW3 de-energizes CRA and turns BOTH pilot lights completely OFF.'
+    : (rKillHand.lamps.G1 || rKillHand.lamps.G2 || rKillOff.lamps.G1 || rKillOff.lamps.G2)
+      ? 'Green light stayed ON when SW3 opened! Feed CRA contacts (pin 1 COM) downstream of SW3, not directly from +24V.'
+      : sim.relays[dev.craId] ? 'CRA stayed energized when SW3 opened! Place SW3 first in series with +24V before the entire circuit.'
+      : 'Opening SW3 must de-energize CRA, Red light, and Green light completely.';
+  addT('7. SW3 OFF de-energizes complete circuit', sw3Ok, sw3Note, 3, 3);
+
+  // Check 8: Wiring & Safety Checklist (3 marks)
+  const safetyItems = [];
+  if(!colorsOk) safetyItems.push('supply leads must be red on +24V and black on −0V');
+  if(stackBad.length) safetyItems.push(`>2 plugs stacked on ${stackBad.map(id => JMAP[id].label).join(', ')}`);
+  if(S.leads.length === 0) safetyItems.push('no leads wired');
+  if(S.mode === 'exam' && S.energizedEarly) safetyItems.push('circuit was energized before instructor testing');
+  const safetyOk = safetyItems.length === 0;
+  addT('8. Wiring & safety checklist', safetyOk,
+    safetyOk ? 'Red/+24V & Black/−0V supply leads, ≤2 plugs per jack, safe unpowered build.'
+      : 'Issues: ' + safetyItems.join('; ') + '.', 3, 3);
+
+  const score = tests.reduce((s, t) => s + t.pts, 0);
+  const funcPass = tests.slice(0, 7).every(t => t.st === 'ok');
+  const allPass = funcPass && safetyOk;
+  return {tests, score, funcPass, allPass};
+}
+
+// ================= Part A visual ladder builder (Exam Mode, 8 slots x 2.5 = 20 marks) =================
+const PART_A_SLOTS = [
+  {id:'r1_sw3',  group:1, x:54,  y:48,  w:46, h:34, label:'Master disconnect switch (top left)',
+    opts:[
+      {k:'SW3 (Maint.)', sym:'sw_maint', txt:'SW3 (Maintained)'},
+      {k:'PB NC',        sym:'pb_nc',    txt:'STOP PB (NC)'},
+      {k:'PB NO',        sym:'pb_no',    txt:'START PB (NO)'},
+      {k:'CRA NO',       sym:'c_no', dev:'CRA', txt:'CRA Contact (NO)'}
+    ], ans:'SW3 (Maint.)'},
+  {id:'r1_hoa',  group:1, x:124, y:68,  w:52, h:62, label:'Mode selector switch (Hand / Off / Auto)',
+    opts:[
+      {k:'H.O.A.',       sym:'hoa',      txt:'H.O.A. Selector'},
+      {k:'SW3 (Maint.)', sym:'sw_maint', txt:'Maintained Sw.'},
+      {k:'FS2 (NC)',     sym:'fs_nc',    txt:'Float Sw. (NC)'},
+      {k:'PS4 (NO)',     sym:'ps_no',    txt:'Pressure Sw. (NO)'}
+    ], ans:'H.O.A.'},
+  {id:'r1_ps4',  group:2, x:186, y:92,  w:54, h:36, label:'Switch in the AUTO branch only',
+    opts:[
+      {k:'PS4 (NO)', sym:'ps_no', txt:'PS4 Pressure (NO)'},
+      {k:'PS4 (NC)', sym:'ps_nc', txt:'PS4 Pressure (NC)'},
+      {k:'FS2 (NC)', sym:'fs_nc', txt:'FS2 Float (NC)'},
+      {k:'FS2 (NO)', sym:'fs_no', txt:'FS2 Float (NO)'}
+    ], ans:'PS4 (NO)'},
+  {id:'r1_fs2',  group:2, x:250, y:48,  w:54, h:38, label:'Float switch in series with CRA (both modes)',
+    opts:[
+      {k:'FS2 (NC)',     sym:'fs_nc', txt:'FS2 Float (NC)'},
+      {k:'FS2 (NO)',     sym:'fs_no', txt:'FS2 Float (NO)'},
+      {k:'PS4 (NO)',     sym:'ps_no', txt:'PS4 Pressure (NO)'},
+      {k:'CRA NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CRA', txt:'CRA NO (1–3)'}
+    ], ans:'FS2 (NC)'},
+  {id:'r1_coil', group:2, x:314, y:48,  w:52, h:36, label:'Top rung load (right side)',
+    opts:[
+      {k:'CRA (2–10)',  sym:'coil', dev:'CRA', txt:'CRA Coil (2–10)'},
+      {k:'Red light',   sym:'lampR', txt:'Red Light (R)'},
+      {k:'Green light', sym:'lampG', txt:'Green Light (G)'},
+      {k:'CR2 (2–10)',  sym:'coil', dev:'CR2', txt:'CR2 Coil (2–10)'}
+    ], ans:'CRA (2–10)'},
+  {id:'r2_con',  group:3, x:136, y:168, w:56, h:34, label:'Contact powering the energized pilot light',
+    opts:[
+      {k:'CRA NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CRA', txt:'CRA NO (1–3)'},
+      {k:'CRA NC (1–4)', sym:'c_nc', p1:'1', p2:'4', dev:'CRA', txt:'CRA NC (1–4)'},
+      {k:'FS2 (NC)',     sym:'fs_nc', txt:'FS2 Float (NC)'},
+      {k:'PS4 (NO)',     sym:'ps_no', txt:'PS4 Pressure (NO)'}
+    ], ans:'CRA NO (1–3)'},
+  {id:'r2_lamp', group:3, x:314, y:168, w:52, h:36, label:'Pilot light ON when CRA is energized',
+    opts:[
+      {k:'Red light',   sym:'lampR', txt:'Red Light (R)'},
+      {k:'Green light', sym:'lampG', txt:'Green Light (G)'},
+      {k:'CRA (2–10)',  sym:'coil', dev:'CRA', txt:'CRA Coil (2–10)'},
+      {k:'2 Red lights',sym:'lampsR_p', txt:'2 Red (parallel)'}
+    ], ans:'Red light'},
+  {id:'r3_con',  group:4, x:136, y:236, w:56, h:34, label:'Contact powering the Green light (CRA OFF)',
+    opts:[
+      {k:'CRA NC (1–4)', sym:'c_nc', p1:'1', p2:'4', dev:'CRA', txt:'CRA NC (1–4)'},
+      {k:'CRA NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CRA', txt:'CRA NO (1–3)'},
+      {k:'CRA NO (6–7)', sym:'c_no', p1:'6', p2:'7', dev:'CRA', txt:'CRA NO (6–7)'},
+      {k:'SW3 (Maint.)', sym:'sw_maint', txt:'SW3 (Maintained)'}
+    ], ans:'CRA NC (1–4)'}
+];
+
+function drawMiniSym(opt, cx, cy, isMini=false){
+  const col = isMini ? '#1b2127' : '#1d4ed8';
+  const sw = isMini ? 1.9 : 2.1;
+  const g0 = `<g stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round">`;
+  if(opt.sym === 'sw_maint'){
+    return `${g0}<line x1="${cx-20}" y1="${cy}" x2="${cx-10}" y2="${cy}"/><line x1="${cx+10}" y1="${cy}" x2="${cx+20}" y2="${cy}"/>
+      <circle cx="${cx-9}" cy="${cy}" r="2.2" fill="#fff"/><circle cx="${cx+9}" cy="${cy}" r="2.2" fill="#fff"/>
+      <line x1="${cx-8}" y1="${cy-1}" x2="${cx+11}" y2="${cy-8}"/></g>
+      ${isMini?'':`<text x="${cx}" y="${cy-11}" class="pin" text-anchor="middle" fill="${col}">SW3</text>`}`;
+  }
+  if(opt.sym === 'hoa'){
+    const dy = isMini ? 9 : 22;
+    const xL = cx - (isMini ? 16 : 18), xR = cx + (isMini ? 14 : 16);
+    const yT = cy - (isMini ? 8 : 20), yB = cy + (isMini ? 8 : 24);
+    const yM = (yT + yB) / 2;
+    return `${g0}<line x1="${cx-24}" y1="${yT}" x2="${xL-2}" y2="${yT}"/><line x1="${xR+2}" y1="${yT}" x2="${cx+24}" y2="${yT}"/>
+      <line x1="${xR+2}" y1="${yB}" x2="${cx+24}" y2="${yB}"/>
+      <circle cx="${xL}" cy="${yT}" r="2.2" fill="#fff"/><circle cx="${xR}" cy="${yT}" r="2.2" fill="#fff"/>
+      <circle cx="${xR}" cy="${yB}" r="2.2" fill="#fff"/>
+      <line x1="${xL}" y1="${yT}" x2="${xR-2}" y2="${yT-3}"/>
+      <line x1="${cx-2}" y1="${yT-1}" x2="${cx-2}" y2="${yM+2}"/>
+      <line x1="${cx-9}" y1="${yM+2}" x2="${cx+5}" y2="${yM+2}"/></g>
+      ${isMini?'':`<text x="${cx}" y="${yT-9}" class="pin" text-anchor="middle" fill="${col}">HOA</text>`}`;
+  }
+  if(opt.sym === 'pb_nc'){
+    return `${g0}<line x1="${cx-20}" y1="${cy}" x2="${cx-11}" y2="${cy}"/><line x1="${cx+11}" y1="${cy}" x2="${cx+20}" y2="${cy}"/>
+      <circle cx="${cx-10}" cy="${cy}" r="2.2" fill="#fff"/><circle cx="${cx+10}" cy="${cy}" r="2.2" fill="#fff"/>
+      <line x1="${cx-12}" y1="${cy+4.5}" x2="${cx+12}" y2="${cy+4.5}"/><line x1="${cx}" y1="${cy+4.5}" x2="${cx}" y2="${cy-8}"/></g>`;
+  }
+  if(opt.sym === 'pb_no'){
+    return `${g0}<line x1="${cx-20}" y1="${cy}" x2="${cx-11}" y2="${cy}"/><line x1="${cx+11}" y1="${cy}" x2="${cx+20}" y2="${cy}"/>
+      <circle cx="${cx-10}" cy="${cy}" r="2.2" fill="#fff"/><circle cx="${cx+10}" cy="${cy}" r="2.2" fill="#fff"/>
+      <line x1="${cx-12}" y1="${cy-5}" x2="${cx+12}" y2="${cy-5}"/><line x1="${cx}" y1="${cy-5}" x2="${cx}" y2="${cy-12}"/></g>`;
+  }
+  if(opt.sym === 'ps_no' || opt.sym === 'ps_nc'){
+    const arm = opt.sym === 'ps_no'
+      ? `<line x1="${cx-10}" y1="${cy}" x2="${cx+10}" y2="${cy+7}"/>`
+      : `<line x1="${cx-10}" y1="${cy-1.5}" x2="${cx+11}" y2="${cy-4.5}"/>`;
+    const stemTop = opt.sym === 'ps_no' ? cy + 3.5 : cy - 3;
+    return `${g0}<line x1="${cx-22}" y1="${cy}" x2="${cx-12}" y2="${cy}"/><line x1="${cx+12}" y1="${cy}" x2="${cx+22}" y2="${cy}"/>
+      <circle cx="${cx-10}" cy="${cy}" r="2.2" fill="#fff"/><circle cx="${cx+10}" cy="${cy}" r="2.2" fill="#fff"/>${arm}
+      <line x1="${cx}" y1="${stemTop}" x2="${cx}" y2="${cy+10}"/>
+      <path d="M ${cx-6} ${cy+10} L ${cx+6} ${cy+10} A 6 5 0 0 1 ${cx-6} ${cy+10} Z"/></g>
+      ${isMini?'':`<text x="${cx+17}" y="${cy+14}" class="pin" fill="${col}">PS4</text>`}`;
+  }
+  if(opt.sym === 'fs_nc' || opt.sym === 'fs_no'){
+    const arm = opt.sym === 'fs_nc'
+      ? `<line x1="${cx-10}" y1="${cy-1.5}" x2="${cx+11}" y2="${cy-4.5}"/>`
+      : `<line x1="${cx-10}" y1="${cy}" x2="${cx+10}" y2="${cy+7}"/>`;
+    const stemTop = opt.sym === 'fs_nc' ? cy - 3 : cy + 3.5;
+    return `${g0}<line x1="${cx-22}" y1="${cy}" x2="${cx-12}" y2="${cy}"/><line x1="${cx+12}" y1="${cy}" x2="${cx+22}" y2="${cy}"/>
+      <circle cx="${cx-10}" cy="${cy}" r="2.2" fill="#fff"/><circle cx="${cx+10}" cy="${cy}" r="2.2" fill="#fff"/>${arm}
+      <line x1="${cx}" y1="${stemTop}" x2="${cx}" y2="${cy+8}"/>
+      <circle cx="${cx}" cy="${cy+12.5}" r="4.5" fill="#fff"/></g>
+      ${isMini?'':`<text x="${cx+17}" y="${cy+14}" class="pin" fill="${col}">FS2</text>`}`;
+  }
+  if(opt.sym === 'c_no' || opt.sym === 'c_nc'){
+    const slash = opt.sym === 'c_nc' ? `<line x1="${cx-9}" y1="${cy+8}" x2="${cx+9}" y2="${cy-8}"/>` : '';
+    const pins = (!isMini && opt.p1) ? `<text x="${cx-17}" y="${cy-5}" class="pin" text-anchor="middle" fill="${col}">${opt.p1}</text><text x="${cx+17}" y="${cy-5}" class="pin" text-anchor="middle" fill="${col}">${opt.p2}</text>` : '';
+    const dtx = (!isMini && opt.dev) ? `<text x="${cx}" y="${cy+17}" class="pin" text-anchor="middle" fill="${col}">${opt.dev}</text>` : '';
+    return `${g0}<line x1="${cx-22}" y1="${cy}" x2="${cx-6}" y2="${cy}"/><line x1="${cx+6}" y1="${cy}" x2="${cx+22}" y2="${cy}"/>
+      <line x1="${cx-6}" y1="${cy-8}" x2="${cx-6}" y2="${cy+8}"/><line x1="${cx+6}" y1="${cy-8}" x2="${cx+6}" y2="${cy+8}"/>${slash}</g>${pins}${dtx}`;
+  }
+  if(opt.sym === 'coil'){
+    const r = isMini ? 12 : 14;
+    return `${g0}<line x1="${cx-24}" y1="${cy}" x2="${cx-r}" y2="${cy}"/><line x1="${cx+r}" y1="${cy}" x2="${cx+24}" y2="${cy}"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="#eef4ff"/></g>
+      <text x="${cx}" y="${cy+0.5}" font-family="IBM Plex Mono,monospace" font-size="${isMini?8.5:9}" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">${opt.dev}</text>
+      ${isMini?'':`<text x="${cx-19}" y="${cy-7}" class="pin" text-anchor="middle" fill="${col}">2</text><text x="${cx+20}" y="${cy-7}" class="pin" text-anchor="middle" fill="${col}">10</text>`}`;
+  }
+  if(opt.sym === 'lampG' || opt.sym === 'lampR'){
+    const ch = opt.sym === 'lampG' ? 'G' : 'R';
+    const r = isMini ? 10 : 11;
+    return `${g0}<line x1="${cx-22}" y1="${cy}" x2="${cx-r}" y2="${cy}"/><line x1="${cx+r}" y1="${cy}" x2="${cx+22}" y2="${cy}"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff"/>${drawRays(cx,cy,r)}</g>
+      <text x="${cx}" y="${cy+0.5}" font-family="IBM Plex Mono,monospace" font-size="9" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">${ch}</text>`;
+  }
+  if(opt.sym === 'lampsR_p'){
+    const dy = isMini ? 9 : 11, r = isMini ? 6.5 : 8;
+    return `${g0}<line x1="${cx-28}" y1="${cy-dy}" x2="${cx-r}" y2="${cy-dy}"/><line x1="${cx+r}" y1="${cy-dy}" x2="${cx+28}" y2="${cy-dy}"/>
+      <polyline points="${cx-20},${cy-dy} ${cx-20},${cy+dy} ${cx-r},${cy+dy}"/><polyline points="${cx+r},${cy+dy} ${cx+20},${cy+dy} ${cx+20},${cy-dy}"/>
+      <circle cx="${cx}" cy="${cy-dy}" r="${r}" fill="#fff"/><circle cx="${cx}" cy="${cy+dy}" r="${r}" fill="#fff"/></g>
+      <text x="${cx}" y="${cy-dy+0.5}" font-family="IBM Plex Mono,monospace" font-size="7.5" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">R</text>
+      <text x="${cx}" y="${cy+dy+0.5}" font-family="IBM Plex Mono,monospace" font-size="7.5" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">R</text>`;
+  }
+  return '';
+}
+
+function gradePartA(){
+  const marks = {};
+  const items = [];
+  let correct = 0;
+  for(const sl of PART_A_SLOTS){
+    const val = S.partAAns[sl.id] || '';
+    const ok = val === sl.ans;
+    marks[sl.id] = ok;
+    if(ok) correct++;
+  }
+  S.partAMarks = marks;
+  const groups = [
+    {g:1, name:'Master switch (SW3) & H.O.A. selector'},
+    {g:2, name:'PS4 (NO), FS2 (NC) & CRA coil'},
+    {g:3, name:'CRA energized → Red pilot light'},
+    {g:4, name:'CRA de-energized → Green pilot light'}
+  ];
+  groups.forEach(gr => {
+    const sls = PART_A_SLOTS.filter(s => s.group === gr.g);
+    const okCnt = sls.filter(s => marks[s.id]).length;
+    const pts = okCnt * 2.5;
+    const max = sls.length * 2.5;
+    const bad = sls.filter(s => !marks[s.id]).map(s => `${s.label} → ${s.ans}`);
+    items.push({
+      label: gr.name, pts, max,
+      note: bad.length ? `${okCnt}/${sls.length} correct. Review: ${bad.join('; ')}.` : 'All symbols & KRPA pin numbers correct.'
+    });
+  });
+  return {items, score: correct * 2.5};
+}
+
+// ================= live animated ladder diagram SVG =================
+function ladderSVG(){
+  return `<svg class="schem" id="liveSchem" viewBox="-4 0 332 214" role="img" aria-label="Design #2 Ladder Diagram">
+    <style>
+      .w{stroke:#222830;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s,stroke-width .15s}
+      .w.wired{stroke:#287a4b;stroke-width:2.6}
+      .w.hl{stroke:var(--hl,#2c63c9);stroke-width:3.8;filter:drop-shadow(0 0 3px var(--hl,#2c63c9));animation:svgpulse 1.3s ease-in-out infinite}
+      .w.hot{stroke:#d9481e;stroke-width:2.8;filter:none;animation:none}
+      @keyframes svgpulse{0%,100%{stroke-opacity:1;stroke-width:3.8}50%{stroke-opacity:.52;stroke-width:2.9}}
+      .tx{font-family:"IBM Plex Mono",monospace;font-size:8.8px;fill:#1b2127}
+      .pin{font-family:"IBM Plex Mono",monospace;font-size:8px;fill:#5b6670}
+      .dev{fill:#fff;stroke:#1b2127;stroke-width:1.8}
+      .dev.onG{fill:#35e87a;stroke:#156e36}
+      .dev.onR{fill:#ff4b42;stroke:#8f1d17}
+      .dev.onC{fill:#ffbe55;stroke:#9c4a00}
+    </style>
+    <!-- +24V & 0V rails -->
+    <text x="18" y="13" class="tx" font-weight="700" text-anchor="middle">+24V</text>
+    <text x="302" y="13" class="tx" font-weight="700" text-anchor="middle">0V (−)</text>
+    <line id="sv_l1_top" x1="18" y1="20" x2="18" y2="40" class="w"/>
+    <line id="sv_l2_1" x1="302" y1="20" x2="302" y2="40" class="w"/>
+    <line id="sv_l2_2" x1="302" y1="40" x2="302" y2="132" class="w"/>
+    <line id="sv_l2_3" x1="302" y1="132" x2="302" y2="184" class="w"/>
+
+    <!-- Master switch SW3 (inline before switched bus!) -->
+    <line id="sv_sw3a" x1="18" y1="40" x2="32" y2="40" class="w"/>
+    <circle cx="34" cy="40" r="2.2" class="dev"/><circle cx="52" cy="40" r="2.2" class="dev"/>
+    <line id="sv_sw3bar" x1="34" y1="39" x2="53" y2="33" class="w"/>
+    <text x="43" y="29" class="pin" text-anchor="middle">SW3</text>
+
+    <!-- Post-SW3 switched hot bus (feeds HOA, CRA NO, and CRA NC!) -->
+    <line id="sv_bus1" x1="54" y1="40" x2="86" y2="40" class="w"/>
+    <circle cx="64" cy="40" r="2.2" fill="#1b2127"/>
+    <line id="sv_bus2" x1="64" y1="40" x2="64" y2="132" class="w"/>
+    <line id="sv_bus3" x1="64" y1="132" x2="64" y2="184" class="w"/>
+
+    <!-- H.O.A. selector switch (COM=88, HAND=112 y40, AUTO=112 y78) -->
+    <circle cx="88" cy="40" r="2.2" class="dev"/>
+    <circle cx="112" cy="40" r="2.2" class="dev"/>
+    <circle cx="112" cy="78" r="2.2" class="dev"/>
+    <line id="sv_hoaarm" x1="88" y1="40" x2="110" y2="37" class="w"/>
+    <line x1="99" y1="39" x2="99" y2="57" class="w"/>
+    <line x1="93" y1="57" x2="105" y2="57" class="w"/>
+    <text x="99" y="29" class="pin" text-anchor="middle">HOA</text>
+    <text x="115" y="34" class="pin">H</text>
+    <text x="115" y="72" class="pin">A</text>
+
+    <!-- HAND path -> junction before FS2 -->
+    <line id="sv_hand" x1="114" y1="40" x2="196" y2="40" class="w"/>
+    <!-- AUTO path -> PS4 (NO) -> junction before FS2 -->
+    <line id="sv_auto1" x1="114" y1="78" x2="132" y2="78" class="w"/>
+    <circle cx="134" cy="78" r="2.2" class="dev"/><circle cx="158" cy="78" r="2.2" class="dev"/>
+    <line id="sv_ps4arm" x1="134" y1="78" x2="156" y2="85" class="w"/>
+    <line x1="145" y1="82" x2="145" y2="89" class="w"/>
+    <path d="M 140 89 L 150 89 A 5 4 0 0 1 140 89 Z" class="w"/>
+    <text x="145" y="102" class="pin" text-anchor="middle">PS4</text>
+    <polyline id="sv_auto2" points="160,78 182,78 182,40" class="w"/>
+    <circle cx="182" cy="40" r="2.2" fill="#1b2127"/>
+
+    <!-- FS2 (NC Float Switch) -> CRA coil -->
+    <circle cx="198" cy="40" r="2.2" class="dev"/><circle cx="222" cy="40" r="2.2" class="dev"/>
+    <line id="sv_fs2arm" x1="198" y1="38.5" x2="223" y2="35.5" class="w"/>
+    <line x1="210" y1="37" x2="210" y2="46" class="w"/>
+    <circle cx="210" cy="50" r="3.8" class="dev"/>
+    <text x="210" y="63" class="pin" text-anchor="middle">FS2</text>
+    <line id="sv_cra_in" x1="224" y1="40" x2="256" y2="40" class="w"/>
+    <circle id="sv_cr1" cx="270" cy="40" r="13.5" class="dev"/>
+    <text x="270" y="40.5" class="tx" font-weight="700" text-anchor="middle" dominant-baseline="central">CRA</text>
+    <text x="249" y="33" class="pin">2</text><text x="285" y="33" class="pin">10</text>
+    <line id="sv_l2_cra" x1="283.5" y1="40" x2="302" y2="40" class="w"/>
+
+    <!-- Rung 2: CRA NO (1-3) -> Red light -->
+    <line id="sv_r2a" x1="64" y1="132" x2="104" y2="132" class="w"/>
+    <line x1="104" y1="124" x2="104" y2="140" class="w"/>
+    <line x1="116" y1="124" x2="116" y2="140" class="w"/>
+    <text x="94" y="126" class="pin">1</text><text x="119" y="126" class="pin">3</text>
+    <text x="102" y="150" class="pin">CRA</text>
+    <line id="sv_r2b" x1="116" y1="132" x2="259" y2="132" class="w"/>
+    <circle id="sv_r1" cx="270" cy="132" r="10.5" class="dev"/>
+    <text x="270" y="132.5" class="tx" font-weight="700" text-anchor="middle" dominant-baseline="central">R</text>
+    <line id="sv_l2_r1" x1="280.5" y1="132" x2="302" y2="132" class="w"/>
+
+    <!-- Rung 3: CRA NC (1-4) -> Green light -->
+    <line id="sv_r3a" x1="64" y1="184" x2="104" y2="184" class="w"/>
+    <line x1="104" y1="176" x2="104" y2="192" class="w"/>
+    <line x1="116" y1="176" x2="116" y2="192" class="w"/>
+    <line x1="102" y1="192" x2="118" y2="176" class="w"/>
+    <text x="98" y="178" class="pin" text-anchor="end">1</text><text x="122" y="178" class="pin">4</text>
+    <text x="102" y="202" class="pin">CRA</text>
+    <line id="sv_r3b" x1="116" y1="184" x2="259" y2="184" class="w"/>
+    <circle id="sv_g1" cx="270" cy="184" r="10.5" class="dev"/>
+    <text x="270" y="184.5" class="tx" font-weight="700" text-anchor="middle" dominant-baseline="central">G</text>
+    <line id="sv_l2_g1" x1="280.5" y1="184" x2="302" y2="184" class="w"/>
+  </svg>`;
+}
+
+function wiredSegmentMap(){
+  const swIn  = same('PS+', 'SS3_a') ? 'SS3_a' : same('PS+', 'SS3_b') ? 'SS3_b' : null;
+  const swOut = swIn ? (swIn === 'SS3_a' ? 'SS3_b' : 'SS3_a') : null;
+  const fsIn  = same('SS1_H', 'SS4_a') ? 'SS4_a' : same('SS1_H', 'SS4_b') ? 'SS4_b' : null;
+  const fsOut = fsIn ? (fsIn === 'SS4_a' ? 'SS4_b' : 'SS4_a') : null;
+  const psIn  = same('SS1_A', 'SS5_a') ? 'SS5_a' : same('SS1_A', 'SS5_b') ? 'SS5_b' : null;
+  const psOut = psIn ? (psIn === 'SS5_a' ? 'SS5_b' : 'SS5_a') : null;
+  const busToCom = !!(swOut && same(swOut, 'CR1_1'));
+  return {
+    sv_sw3a: !!swIn,
+    sv_bus1: !!(swOut && same(swOut, 'SS1_C')),
+    sv_hand: !!fsIn,
+    sv_cra_in: !!(fsOut && same(fsOut, 'CR1_+')),
+    sv_l2_cra: same('CR1_-', 'PS-'),
+    sv_auto1: !!psIn,
+    sv_auto2: !!(psOut && fsIn && same(psOut, fsIn)),
+    sv_bus2: busToCom,
+    sv_r2a: busToCom,
+    sv_r2b: same('CR1_3', 'R1_+'),
+    sv_l2_r1: same('R1_-', 'PS-'),
+    sv_bus3: busToCom,
+    sv_r3a: busToCom,
+    sv_r3b: same('CR1_4', 'G1_+'),
+    sv_l2_g1: same('G1_-', 'PS-')
+  };
+}
+
+function updateLiveSchem(){
+  const svg = $('liveSchem'); if(!svg) return;
+  const pwr = S.supply.on && !S.elec.short;
+  const sw3 = S.sw.SS3, hoa = S.sw.SS1, fs2 = S.sw.SS4, ps4 = S.sw.SS5;
+  const cr1 = S.relays.CR1;
+  const stepObj = S.mode === 'practice' ? PSTEPS[S.step] : null;
+  const wired = S.mode === 'practice' ? wiredSegmentMap() : {};
+
+  svg.querySelectorAll('.w').forEach(el => {
+    el.classList.remove('hl', 'wired', 'hot');
+    el.style.removeProperty('--hl');
+  });
+
+  if(S.mode === 'practice' && !pwr){
+    for(const [id, isWired] of Object.entries(wired)){
+      const el = $(id);
+      if(el && isWired) el.classList.add('wired');
+    }
+    if(stepObj && stepObj.sections){
+      for(const sec of stepObj.sections){
+        const secDone = sec.done ? sec.done() : sec.svg.every(id => wired[id]);
+        if(secDone) continue;
+        for(const id of sec.svg){
+          const el = $(id); if(!el) continue;
+          if(!wired[id]){
+            el.classList.remove('wired');
+            el.style.setProperty('--hl', sec.color);
+            el.classList.add('hl');
+          }
+        }
+      }
+      stepObj.sections.forEach((sec, idx) => {
+        const li = document.querySelector(`.sitem[data-sec="${idx}"]`);
+        if(li){
+          const secDone = sec.done ? sec.done() : sec.svg.every(id => wired[id]);
+          li.classList.toggle('sdone', !!secDone);
+        }
+      });
+    }
+  }
+
+  const hot = (id, on) => { const el = $(id); if(el && on) el.classList.add('hot'); };
+  const busHot = pwr && sw3;
+  const preFs2 = busHot && (hoa === -1 || (hoa === 1 && ps4));
+  hot('sv_l1_top', pwr);
+  hot('sv_sw3a', pwr);
+  hot('sv_bus1', busHot);
+  hot('sv_bus2', busHot);
+  hot('sv_bus3', busHot);
+  hot('sv_hand', busHot && hoa === -1);
+  hot('sv_auto1', busHot && hoa === 1);
+  hot('sv_auto2', busHot && hoa === 1 && ps4);
+  hot('sv_cra_in', preFs2 && fs2 && cr1);
+  hot('sv_r2a', busHot);
+  hot('sv_r2b', busHot && cr1 && S.elec.lamps.R1);
+  hot('sv_r3a', busHot);
+  hot('sv_r3b', busHot && !cr1 && S.elec.lamps.G1);
+
+  const setDev = (id, cls) => { const el = $(id); if(el) el.setAttribute('class', 'dev ' + (cls||'')); };
+  setDev('sv_cr1', cr1 ? 'onC' : '');
+  setDev('sv_r1', S.elec.lamps.R1 ? 'onR' : '');
+  setDev('sv_g1', S.elec.lamps.G1 ? 'onG' : '');
+}
+
+// ================= Practice Guided Tutorial =================
+function updateLiveChecklist(){
+  if(S.step !== 6) return;
+  const pwr = S.supply.on && !S.elec.short;
+  const l = S.elec.lamps;
+  const cr1 = S.relays.CR1;
+  if(pwr && S.sw.SS3 && S.sw.SS1 === 0 && !cr1 && l.G1 && !l.R1) S.testChecklist.offGreen = true;
+  if(pwr && S.sw.SS3 && S.sw.SS1 === -1 && S.sw.SS4 && cr1 && l.R1 && !l.G1) S.testChecklist.handOn = true;
+  if(S.testChecklist.handOn && pwr && S.sw.SS3 && S.sw.SS1 === -1 && !S.sw.SS4 && !cr1 && l.G1 && !l.R1) S.testChecklist.handFs2Open = true;
+  if(pwr && S.sw.SS3 && S.sw.SS1 === 1 && S.sw.SS4 && !S.sw.SS5 && !cr1 && l.G1 && !l.R1) S.testChecklist.autoWait = true;
+  if(pwr && S.sw.SS3 && S.sw.SS1 === 1 && S.sw.SS4 && S.sw.SS5 && cr1 && l.R1 && !l.G1) S.testChecklist.autoOn = true;
+  if(pwr && !S.sw.SS3 && !cr1 && !l.G1 && !l.R1 && !l.G2 && !l.R2) S.testChecklist.sw3Kill = true;
+  renderDock();
+}
+
+function renderSections(secs){
+  const wired = wiredSegmentMap();
+  return `<ul class="slist">${secs.map((sec, idx) => {
+    const ok = sec.done ? sec.done() : sec.svg.every(id => wired[id]);
+    return `<li class="sitem${ok?' sdone':''}" data-sec="${idx}" style="--sc:${sec.color}"><span class="sdot"></span><span>${sec.text}</span><span class="smark">✓</span></li>`;
+  }).join('')}</ul>`;
+}
+
+const PSTEPS = [
+  {
+    t: 'Meet the H.O.A. relay bench',
+    body: () => `<p>Drag to orbit, scroll to zoom, and use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (<kbd>Q</kbd>/<kbd>E</kbd> down/up) or the <b>Bench / Switches / Relays / Lights</b> view buttons in the top bar.</p>
+      <p><b>Left panel:</b> <b>H.O.A.</b> 3-position selector (SS1), master switch <b>SW3</b> (red knob, starts CLOSED), N.C. float switch <b>FS2</b> (starts CLOSED), and N.O. pressure switch <b>PS4</b> (starts OPEN).<br>
+      <b>Middle:</b> 24V DC power supply (keep it <b>OFF</b> while wiring!).<br>
+      <b>Right console:</b> Control Relay <b>CRA (CR1)</b> and the 24V LED pilot lights (Green &amp; Red).</p>
+      <p class="hint">Keys: <kbd>1</kbd>–<kbd>5</kbd> lead colour, <kbd>L</kbd> lead tool, <kbd>X</kbd> remove tool, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Esc</kbd> cancel.</p>`,
+    next: true
+  },
+  {
+    t: 'Read the ladder diagram & pinout',
+    body: () => `<p>Notice two key design details on this H.O.A. circuit:</p>
+      <p class="small">1. <b>SW3</b> sits first on the +24V rail — everything downstream (H.O.A. <i>and</i> both pilot light rungs) taps <b>after SW3</b> so opening SW3 kills the complete circuit.<br>
+      2. Both pilot lights share <b>CRA Pole 1 COM (pin 1)</b>: pin <code>3</code> (NO) feeds the Red light and pin <code>4</code> (NC) feeds the Green light!</p>
+      <table class="pinref">
+        <thead><tr><th>KRPA 11-pin</th><th>COM (white)</th><th>NO (yellow)</th><th>NC (black)</th></tr></thead>
+        <tbody>
+          <tr><td>Pole 1</td><td>1</td><td>3</td><td>4</td></tr>
+          <tr><td>Pole 2</td><td>6</td><td>7</td><td>5</td></tr>
+          <tr><td>Pole 3</td><td>11</td><td>9</td><td>8</td></tr>
+          <tr><td>Coil (24V)</td><td colspan="3">+ Red = pin 2 &nbsp;·&nbsp; − Black = pin 10</td></tr>
+        </tbody>
+      </table>`,
+    next: true
+  },
+  {
+    t: 'SW3 → H.O.A. (HAND) → FS2 → CRA',
+    sections: [
+      {color:'#d93829', text:'<b>Red lead:</b> Supply +24V → <b>SW3 left</b>', jacks:['PS+','SS3_a'], svg:['sv_sw3a'], done:()=>(same('PS+','SS3_a')||same('PS+','SS3_b'))&&S.leads.filter(L=>L.a==='PS+'||L.b==='PS+').every(L=>L.color==='red')},
+      {color:'#d97706', text:'<b>SW3 right</b> → <b>H.O.A. (SS1) COM</b> (white)', jacks:['SS3_b','SS1_C'], svg:['sv_bus1']},
+      {color:'#2563eb', text:'<b>H.O.A. HAND</b> → <b>FS2 (NC Float) left</b>', jacks:['SS1_H','SS4_a'], svg:['sv_hand']},
+      {color:'#9333ea', text:'<b>FS2 right</b> → <b>CRA Coil + (red pin 2)</b>', jacks:['SS4_b','CR1_+'], svg:['sv_cra_in']},
+      {color:'#4f46e5', text:'<b>Black lead:</b> <b>CRA Coil − (pin 10)</b> → <b>Supply −0V</b>', jacks:['CR1_-','PS-'], svg:['sv_l2_cra'], done:()=>same('CR1_-','PS-')&&S.leads.filter(L=>L.a==='PS-'||L.b==='PS-').every(L=>L.color==='black')}
+    ],
+    body(){ return `<p>Keep the supply <b>OFF</b>. Wire the main top path left → right: master switch <b>SW3</b> → <b>H.O.A. (HAND)</b> → <b>FS2</b> → <b>CRA</b> coil:</p>${renderSections(this.sections)}<p class="hint">Supply leads must be <b>red</b> on +24V and <b>black</b> on −0V.</p>`; },
+    done: () => {
+      const plusOk = S.leads.filter(L => L.a==='PS+' || L.b==='PS+').every(L => L.color==='red');
+      const minusOk = S.leads.filter(L => L.a==='PS-' || L.b==='PS-').every(L => L.color==='black');
+      const swIn = same('PS+', 'SS3_a') ? 'SS3_a' : same('PS+', 'SS3_b') ? 'SS3_b' : null;
+      if(!swIn) return false;
+      const swOut = swIn === 'SS3_a' ? 'SS3_b' : 'SS3_a';
+      const fsIn = same('SS1_H', 'SS4_a') ? 'SS4_a' : same('SS1_H', 'SS4_b') ? 'SS4_b' : null;
+      if(!fsIn) return false;
+      const fsOut = fsIn === 'SS4_a' ? 'SS4_b' : 'SS4_a';
+      return plusOk && minusOk && same(swOut, 'SS1_C') && same(fsOut, 'CR1_+') && same('CR1_-', 'PS-');
+    }
+  },
+  {
+    t: 'Add AUTO branch through PS4',
+    sections: [
+      {color:'#2563eb', text:'<b>H.O.A. AUTO</b> → <b>PS4 (NO Pressure) left</b>', jacks:['SS1_A','SS5_a'], svg:['sv_auto1']},
+      {color:'#0891b2', text:'<b>PS4 right</b> → <b>FS2 left</b> (rejoins before FS2)', jacks:['SS5_b','SS4_a'], svg:['sv_auto2']}
+    ],
+    body(){ return `<p>Wire the <b>AUTO</b> branch from <b>H.O.A. AUTO</b> through <b>PS4 (NO)</b> and tie it into <b>FS2 left</b> so both Hand and Auto go through FS2:</p>${renderSections(this.sections)}<p class="hint">Because PS4 joins <i>before</i> FS2, opening FS2 stops CRA in BOTH Hand and Auto modes!</p>`; },
+    done: () => {
+      const fsIn = same('SS1_H', 'SS4_a') ? 'SS4_a' : same('SS1_H', 'SS4_b') ? 'SS4_b' : null;
+      const psIn = same('SS1_A', 'SS5_a') ? 'SS5_a' : same('SS1_A', 'SS5_b') ? 'SS5_b' : null;
+      if(!fsIn || !psIn) return false;
+      const psOut = psIn === 'SS5_a' ? 'SS5_b' : 'SS5_a';
+      return same(psOut, fsIn);
+    }
+  },
+  {
+    t: 'CRA NO (1–3) → Red pilot light',
+    sections: [
+      {color:'#d93829', text:'<b>SW3 right</b> → <b>CRA pin 1</b> (white COM)', jacks:['SS3_b','CR1_1'], svg:['sv_bus2','sv_r2a']},
+      {color:'#2563eb', text:'<b>CRA pin 3 (NO)</b> → <b>Left Red Light +</b> (red jack)', jacks:['CR1_3','R1_+'], svg:['sv_r2b']},
+      {color:'#4f46e5', text:'<b>Left Red Light −</b> → <b>CRA − (pin 10, 0V)</b>', jacks:['R1_-','CR1_-'], svg:['sv_l2_r1']}
+    ],
+    body(){ return `<p>Tap switched +24V from <b>SW3 right</b> (not PS+!) into <b>CRA Pole 1 COM (pin 1)</b>, then take <b>pin 3 (NO)</b> to the <b>Red pilot light</b>:</p>${renderSections(this.sections)}<p class="hint">Tapping after SW3 ensures opening SW3 kills the pilot lights too!</p>`; },
+    done: () => {
+      const swOut = same('PS+', 'SS3_a') ? 'SS3_b' : 'SS3_a';
+      return same(swOut, 'CR1_1') && same('CR1_3', 'R1_+') && same('R1_-', 'PS-');
+    }
+  },
+  {
+    t: 'CRA NC (1–4) → Green pilot light',
+    sections: [
+      {color:'#db2777', text:'<b>CRA pin 4 (NC)</b> → <b>Left Green Light +</b> (red jack)', jacks:['CR1_4','G1_+'], svg:['sv_bus3','sv_r3a','sv_r3b']},
+      {color:'#0891b2', text:'<b>Left Green Light −</b> → <b>Left Red Light − (0V)</b>', jacks:['G1_-','R1_-'], svg:['sv_l2_g1']}
+    ],
+    body(){ return `<p>Finish the Green pilot light using <b>CRA Pole 1 NC (pin 4)</b> — since pin 1 COM is already fed from SW3, you only need 2 more leads!</p>${renderSections(this.sections)}<p class="hint">Every single jack on the bench now has ≤2 plugs — ready to energize and test!</p>`; },
+    done: () => same('CR1_4', 'G1_+') && same('G1_-', 'PS-')
+  },
+  {
+    t: 'Energize & test all 6 scenarios!',
+    body: () => `<p>Your wiring is complete! Turn the <b>24V supply ON</b> and walk through the 6-scenario test checklist in the dock using the controls on the right (or click the 3D switches directly).</p>
+      <p class="hint">Watch the live ladder diagram below and the glowing 3D relay &amp; pilot lights!</p>`,
+    checklist: true,
+    done: () => Object.values(S.testChecklist).every(Boolean)
+  },
+  {
+    t: 'Practice complete!',
+    body: () => `<p>You wired and tested every mode and verified all 6 requirements of <b>Design #2 (H.O.A. Control)</b>.</p>
+      <p>Ready to test yourself? Try <b>Exam mode</b>: complete the Part A ladder worksheet (/20), wire the bench from memory with power OFF, and call the instructor for the automated 8-point test (/20)!</p>`,
+    end: true
+  }
+];
+
+function checkPracticeStep(){
+  const s = PSTEPS[S.step]; if(!s) return;
+  if(s.done && s.done()){
+    toast('Step complete!', 'good');
+    advancePractice();
+  } else {
+    updateHighlights();
+  }
+}
+function advancePractice(){
+  S.step = Math.min(S.step + 1, PSTEPS.length - 1);
+  S.lastFb = null;
+  renderAll();
+  setTimeout(() => {
+    const s = PSTEPS[S.step];
+    if(s && s.done && s.done()) checkPracticeStep();
+  }, 60);
+}
+function updateHighlights(){
+  JACKS.forEach(j => j.ring.visible = false);
+  if(S.mode === 'practice'){
+    const s = PSTEPS[S.step];
+    if(s && s.sections){
+      const wired = wiredSegmentMap();
+      const claimed = new Set();
+      for(const sec of s.sections){
+        const secDone = sec.done ? sec.done() : sec.svg.every(id => wired[id]);
+        if(secDone) continue;
+        for(const id of sec.jacks){
+          if(claimed.has(id)) continue;
+          claimed.add(id);
+          const j = JMAP[id];
+          if(j && id !== S.pending){
+            j.ring.visible = true;
+            j.ring.material.color.set(sec.color);
+          }
+        }
+      }
+    }
+  }
+  if(S.pending){
+    const j = JMAP[S.pending];
+    j.ring.visible = true;
+    j.ring.material.color.set(0xffffff);
+  }
+}
+
+// ================= HUD & Panels Rendering =================
+function updateHud(){
+  $('psV').textContent = S.elec.psV.toFixed(1);
+  $('psI').textContent = S.elec.psI.toFixed(3);
+  $('psMode').textContent = S.elec.short ? 'SHORT!' : 'A';
+  $('psReadout').className = 'readout' + (S.elec.short ? ' fault' : '');
+  $('psState').textContent = S.supply.on ? (S.elec.short ? 'OVERLOAD' : 'ON · 24V') : 'OFF';
+  $('psToggle').textContent = S.supply.on ? 'Turn 24V supply OFF' : 'Turn 24V supply ON';
+  $('psToggle').className = 'btn ' + (S.supply.on ? 'danger' : 'primary');
+
+  ['PB1','PB2','PB3','PB4','PB5','PB6'].forEach(id => {
+    const el = $('op' + id);
+    if(el) el.classList.toggle('held', !!S.pb[id]);
+  });
+  ['SS1','SS2'].forEach(id => {
+    const seg = $('op' + id);
+    if(seg) [...seg.children].forEach(b => b.classList.toggle('on', +b.dataset.p === S.sw[id]));
+  });
+  $('opSS3').classList.toggle('swon', S.sw.SS3);
+  $('ss3Lbl').textContent = S.sw.SS3 ? 'CLOSED (ON)' : 'OPEN (OFF)';
+  $('opSS4').classList.toggle('swon', S.sw.SS4);
+  $('ss4Lbl').textContent = S.sw.SS4 ? 'CLOSED' : 'OPEN';
+  $('opSS5').classList.toggle('swon', S.sw.SS5);
+  $('ss5Lbl').textContent = S.sw.SS5 ? 'CLOSED' : 'OPEN';
+
+  $('stCR1').classList.toggle('on', S.relays.CR1);
+  $('stCR2').classList.toggle('on', S.relays.CR2);
+  LAMP_DEFS.forEach(L => {
+    const el = $('st' + L.id);
+    el.classList.toggle('on', !!S.elec.lamps[L.id]);
+    el.classList.toggle('rev', !!S.elec.lampRev[L.id]);
+  });
+
+  [...document.querySelectorAll('.tool')].forEach(b => b.classList.toggle('on', b.dataset.tool === S.tool));
+  $('leadDot').style.background = LEAD_COLORS[S.color];
+  [...$('swatches').children].forEach(b => b.classList.toggle('on', b.dataset.c === S.color));
+  if($('undoBtn')) $('undoBtn').disabled = S.undoStack.length === 0;
+  if($('redoBtn')) $('redoBtn').disabled = S.redoStack.length === 0;
+  updateHighlights();
+}
+
+function renderPills(){
+  if(S.mode === 'sandbox' || S.mode === 'practice'){
+    $('pills').innerHTML = S.mode === 'practice'
+      ? `<span class="pill cur">Step <b>${S.step+1}/${PSTEPS.length}</b></span>`
+      : '';
+    $('modeChip').textContent = S.mode === 'practice' ? 'Practice tutorial' : 'Sandbox';
+    $('timer').hidden = true;
+    return;
+  }
+  $('pills').innerHTML = STAGES.map((s, i) => {
+    const sc = S.scores[i];
+    const cls = i === S.stage ? 'cur' : (sc != null ? 'done' : '');
+    const b = i === 1 && sc == null
+      ? `<b>try ${Math.min(S.wireAttempts+1, 2)}/2</b>`
+      : `<b>${sc != null ? fmtPts(sc) : '–'}/${s.m}</b>`;
+    return `<span class="pill ${cls}">${s.n} ${b}</span>`;
+  }).join('');
+  $('modeChip').textContent = S.mode === 'exam' ? 'Exam mode' : S.mode === 'free' ? 'Free mode' : '—';
+  $('timer').hidden = S.mode !== 'exam';
+}
+
+function fbList(items){
+  return `<ul class="fb">${items.map(i => {
+    const st = i.st || (i.max>0 && i.pts>=i.max ? 'ok' : i.pts>0 ? 'part' : 'no');
+    const ic = {ok:'✓', part:'◐', no:'✕', info:'i'}[st];
+    const pt = i.max != null ? `${fmtPts(i.pts)}/${i.max}` : '';
+    return `<li class="${st}"><span class="ic">${ic}</span><span><b>${i.label}.</b> ${i.note}</span><span class="pts">${pt}</span></li>`;
+  }).join('')}</ul>`;
+}
+
+function renderGuide(){
+  const g = $('guide');
+  let h = '';
+  if(S.mode === 'sandbox'){
+    h += `<div class="sec stepcard"><div class="stepno">SANDBOX · ALL DEVICES UNLOCKED</div>
+      <h2>H.O.A. Control Relay Bench</h2>
+      <p class="small">Wire anything on the 24V DC trainer. H.O.A. (SS1), SW3 (Master), FS2 (NC Float), PS4 (NO Pressure), CRA (CR1), CR2, TR1/TR2 (2.5s on-delay), SSR, all 6 pushbuttons, and all 4 pilot lights are live.</p>
+      <div class="row"><button class="btn sm" id="sbCheck">Test vs Design #2</button></div>
+    </div>`;
+    if(S.lastFb) h += `<div class="sec"><div class="lbl">${S.fbTitle || 'Test results'}</div>${fbList(S.lastFb)}</div>`;
+    h += `<div class="sec"><div class="lbl">KRPA 11-Pin Reference</div>
+      <table class="pinref">
+        <thead><tr><th>Pole</th><th>COM (W)</th><th>NO (Y)</th><th>NC (B)</th></tr></thead>
+        <tbody><tr><td>1</td><td>1</td><td>3</td><td>4</td></tr><tr><td>2</td><td>6</td><td>7</td><td>5</td></tr><tr><td>3</td><td>11</td><td>9</td><td>8</td></tr></tbody>
+      </table>
+      <p class="small muted">Coil: +24V = pin 2 (red), −0V = pin 10 (black). Pilot lights are polarized 24V DC LEDs.</p>
+    </div>`;
+    g.innerHTML = h;
+    const sc = $('sbCheck');
+    if(sc) sc.onclick = () => {
+      const res = gradePractical();
+      S.lastFb = res.tests; S.fbTitle = `Design #2 check · ${fmtPts(res.score)}/20`;
+      renderGuide();
+      toast(res.allPass ? 'Passes all Design #2 checks!' : `Scored ${fmtPts(res.score)}/20 — see feedback.`, res.allPass ? 'good' : '');
+    };
+    return;
+  }
+
+  if(S.mode === 'practice'){
+    const s = PSTEPS[S.step];
+    h += `<div class="sec stepcard">
+      <div class="stepno">STEP ${S.step+1} OF ${PSTEPS.length}</div>
+      <h2>${s.t}</h2>
+      ${s.body()}
+      <div class="row">
+        ${s.next ? '<button class="btn primary" id="nextBtn">Next</button>' : ''}
+        ${s.end ? '<button class="btn primary" id="toExam">Start Exam mode</button>' : ''}
+        ${S.step > 0 ? '<button class="btn sm" id="prevBtn">Back</button>' : ''}
+        ${!s.next && !s.end ? '<button class="btn sm" id="skipBtn">Skip step</button>' : ''}
+        ${S.step >= 2 && S.step < 7 ? '<button class="btn sm" id="pCheck">Check circuit</button>' : ''}
+      </div>
+    </div>`;
+    if(S.lastFb) h += `<div class="sec"><div class="lbl">Instructor check</div>${fbList(S.lastFb)}</div>`;
+    h += `<div class="sec"><div class="lbl"><span>Live Ladder Diagram</span><button class="btn sm" id="openDrawGuide" style="font-family:var(--f-body);text-transform:none;letter-spacing:0">How to draw</button></div>${ladderSVG()}<div class="row small muted" style="gap:10px;font-size:11.5px"><span><span class="dot" style="background:linear-gradient(135deg,#d93829,#2563eb,#9333ea);vertical-align:middle"></span> Match halo &amp; wire</span><span><span class="dot" style="background:#287a4b;vertical-align:middle"></span> Connected</span><span><span class="dot" style="background:#d9481e;vertical-align:middle"></span> Live 24V</span></div></div>`;
+  } else if(S.mode === 'exam'){
+    const titles = ['Part A · Ladder Diagram', 'Part B · Practical Wiring'];
+    const txt = S.stage === 0
+      ? `<p>Complete the ladder diagram worksheet before wiring the bench.</p>
+         <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC), Coil (2–10).</p>`
+      : `<p>Build the circuit with banana leads. <b>Do NOT energize the power supply!</b> The instructor will energize and test the circuit.</p>
+         <p class="hint">Attempt ${Math.min(S.wireAttempts+1, 2)} of 2. Red from +24V, black from −0V, ≤2 plugs per jack. Use <b>SS1 (H.O.A.)</b>, <b>SW3</b> (Master), <b>FS2</b> (NC Float), <b>PS4</b> (NO Pressure), and <b>CRA (CR1)</b>.</p>`;
+    h += `<div class="sec stepcard">
+      <div class="stepno">STAGE ${S.stage+1} OF 2 · ${S.stage===0?'20 MARKS':'20 MARKS'}</div>
+      <h2>${titles[S.stage]}</h2>
+      ${txt}
+    </div>`;
+    h += `<div class="sec"><div class="lbl">Design #2 Requirements</div><div class="spec"><ul>
+      <li><b>H.O.A.</b> controls <b>CRA</b>.</li>
+      <li><b>Hand</b>: CRA energizes if <b>FS2 (NC)</b> is closed.</li>
+      <li><b>Auto</b>: CRA energizes through <b>PS4 (NO)</b> and <b>FS2 (NC)</b> closed.</li>
+      <li><b>CRA</b> energized → <b>RED</b> light ON; de-energized → <b>GREEN</b> light ON.</li>
+      <li>Maintained switch <b>SW3</b> de-energizes the <b>complete circuit</b> at any time.</li>
+    </ul></div></div>`;
+    if(S.lastFb) h += `<div class="sec"><div class="lbl">${S.fbTitle || 'Instructor feedback'}</div>${fbList(S.lastFb)}</div>`;
+  } else if(S.mode === 'free'){
+    h += `<div class="sec stepcard">
+      <div class="stepno">EXAM FINISHED · FREE MODE</div>
+      <h2>Explore your bench</h2>
+      <p class="small">Your score is locked, and the bench is unlocked so you can energize, test H.O.A./SW3/FS2/PS4, or refine your wiring.</p>
+      <div class="row">
+        <button class="btn sm" id="fCheck">Re-run 8-point test</button>
+        <button class="btn sm" id="fRes">See result</button>
+        <button class="btn sm primary" id="fNew">New exam</button>
+      </div>
+    </div>`;
+    if(S.lastFb) h += `<div class="sec"><div class="lbl">${S.fbTitle || 'Test results'}</div>${fbList(S.lastFb)}</div>`;
+    h += `<div class="sec"><div class="lbl">Reference Ladder Diagram</div>${ladderSVG()}</div>`;
+  }
+
+  g.innerHTML = h;
+  updateLiveSchem();
+
+  const bind = (id, fn) => { const el = $(id); if(el) el.onclick = fn; };
+  bind('nextBtn', () => advancePractice());
+  bind('prevBtn', () => { S.step = Math.max(0, S.step-1); S.lastFb = null; renderAll(); });
+  bind('skipBtn', () => advancePractice());
+  bind('toExam', () => start('exam'));
+  bind('openDrawGuide', () => openDrawWalkthrough(true));
+  bind('pCheck', () => {
+    const res = gradePractical();
+    S.lastFb = res.tests; S.fbTitle = `Bench check · ${fmtPts(res.score)}/20`;
+    renderGuide();
+    toast(res.allPass ? 'All 8 functional & safety checks pass!' : `${fmtPts(res.score)}/20 — see feedback on the left.`, res.allPass ? 'good' : '');
+  });
+  bind('fCheck', () => {
+    const res = gradePractical();
+    S.lastFb = res.tests; S.fbTitle = `Bench check · ${fmtPts(res.score)}/20`;
+    renderGuide();
+  });
+  bind('fRes', () => { $('resultOv').hidden = false; });
+  bind('fNew', () => start('exam'));
+}
+
+function renderDock(){
+  const d = $('dock');
+  if(S.mode === 'sandbox' || S.mode === 'free' || !S.mode){ d.innerHTML = ''; return; }
+
+  if(S.mode === 'practice'){
+    const s = PSTEPS[S.step];
+    if(s && s.checklist){
+      const items = [
+        ['offGreen', '1. Supply ON (SW3 CLOSED, H.O.A. = OFF): CRA OFF, Green light ON, Red light OFF'],
+        ['handOn', '2. Set H.O.A. → HAND (FS2 CLOSED): CRA energizes, Red light ON, Green light OFF'],
+        ['handFs2Open', '3. In HAND, toggle FS2 OPEN: CRA drops out, Red OFF, Green ON (then re-close FS2)'],
+        ['autoWait', '4. Set H.O.A. → AUTO (PS4 OPEN, FS2 CLOSED): CRA stays OFF, Green light ON'],
+        ['autoOn', '5. In AUTO, toggle PS4 CLOSED (with FS2 CLOSED): CRA energizes, Red light ON'],
+        ['sw3Kill', '6. Toggle SW3 (Master) OPEN: CRA, Red light, AND Green light ALL turn OFF']
+      ];
+      const doneCnt = items.filter(([k]) => S.testChecklist[k]).length;
+      d.innerHTML = `<div class="sec">
+        <div class="lbl">Live Scenario Verification <span class="r">${doneCnt} / 6 verified</span></div>
+        <ul class="chklist">${items.map(([k, txt]) => `<li class="${S.testChecklist[k]?'done':''}"><span class="box">${S.testChecklist[k]?'✓':'○'}</span><span>${txt}</span></li>`).join('')}</ul>
+      </div>`;
+      return;
+    }
+    d.innerHTML = '';
+    return;
+  }
+
+  // Exam mode dock
+  if(S.stage === 0){
+    d.innerHTML = '';
+    $('partAOv').hidden = false;
+    renderPartAOverlay();
+  } else if(S.stage === 1){
+    $('partAOv').hidden = true;
+    d.innerHTML = `<div class="sec">
+      <div class="row" style="justify-content:space-between">
+        <p class="small muted" style="flex:1;min-width:200px">Keep the 24V supply <b>OFF</b>. When your wiring is ready, call the instructor to energize and run the 8-point test.</p>
+        <button class="btn primary" id="callInst">Call instructor · attempt ${Math.min(S.wireAttempts+1, 2)}/2</button>
+      </div>
+    </div>`;
+    $('callInst').onclick = onCallInstructor;
+  } else {
+    $('partAOv').hidden = true;
+    d.innerHTML = '';
+  }
+}
+
+let partASel = 'r1_sw3';
+function partADiagramSVG(){
+  const slotMarkup = PART_A_SLOTS.map(sl => {
+    const pickedKey = S.partAAns[sl.id];
+    const opt = pickedKey ? sl.opts.find(o => o.k === pickedKey) : null;
+    const isSel = partASel === sl.id;
+    const cls = `paslot${isSel?' sel':''}${opt?' filled':''}`;
+    const inner = opt
+      ? drawMiniSym(opt, sl.x, sl.y, false)
+      : `<text x="${sl.x}" y="${sl.y+0.5}" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="700" fill="${isSel?'#2563eb':'#8a949e'}" text-anchor="middle" dominant-baseline="central">?</text>`;
+    return `<g class="${cls}" data-slot="${sl.id}">
+      <rect class="sbg" x="${sl.x - sl.w/2}" y="${sl.y - sl.h/2}" width="${sl.w}" height="${sl.h}" rx="4"/>
+      ${inner}
+    </g>`;
+  }).join('');
+
+  return `<svg class="drawsvg" viewBox="-8 0 398 274" role="img" aria-label="Exam Part A Interactive Ladder Worksheet">
+    <style>
+      .pw{stroke:#1b2127;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .lbl{font-family:"IBM Plex Mono",monospace;font-size:9.5px;fill:#1b2127}
+      .pin{font-family:"IBM Plex Mono",monospace;font-size:8.5px}
+    </style>
+    <!-- Power rails -->
+    <text x="20" y="16" class="lbl" font-weight="700" text-anchor="middle">+24V</text>
+    <text x="358" y="16" class="lbl" font-weight="700" text-anchor="middle">0V (−)</text>
+    <line x1="20" y1="24" x2="20" y2="48" class="pw"/>
+    <line x1="358" y1="24" x2="358" y2="252" class="pw"/>
+
+    <!-- Rung 1: SW3 -> switched bus -> HOA -> (HAND // AUTO->PS4) -> FS2 -> CRA -->
+    <line x1="20" y1="48" x2="358" y2="48" class="pw"/>
+    <polyline points="146,92 222,92 222,48" class="pw"/>
+    <circle cx="222" cy="48" r="2.6" fill="#1b2127"/>
+
+    <!-- Switched hot bus after SW3 feeding Rungs 2 & 3 -->
+    <circle cx="88" cy="48" r="2.6" fill="#1b2127"/>
+    <polyline points="88,48 88,236 358,236" class="pw"/>
+    <line x1="88" y1="168" x2="358" y2="168" class="pw"/>
+    <circle cx="88" cy="168" r="2.6" fill="#1b2127"/>
+
+    <!-- Fixed Green light on Rung 3 -->
+    <circle cx="314" cy="236" r="11.5" fill="#fff" stroke="#1b2127" stroke-width="2"/>
+    <g stroke="#1b2127" stroke-width="1.8">${drawRays(314, 236, 11.5)}</g>
+    <text x="314" y="236.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">G</text>
+
+    <!-- Clickable symbol slots -->
+    ${slotMarkup}
+  </svg>`;
+}
+
+function renderPartAOverlay(){
+  const placed = PART_A_SLOTS.filter(sl => !!S.partAAns[sl.id]).length;
+  const curSlot = PART_A_SLOTS.find(sl => sl.id === partASel) || PART_A_SLOTS[0];
+  partASel = curSlot.id;
+
+  const scenHtml = PDF_SCENARIO.map((txt, i) =>
+    `<li><span class="sn">${i+1}</span><span>${txt}</span></li>`
+  ).join('');
+
+  const curVal = S.partAAns[curSlot.id] || '';
+  const palHtml = curSlot.opts.map(opt => `
+    <button class="palopt${curVal===opt.k?' picked':''}" data-pick="${opt.k}">
+      <svg viewBox="0 0 76 38">${drawMiniSym(opt, 38, 19, true)}</svg>
+      <span>${opt.txt}</span>
+    </button>
+  `).join('');
+
+  $('partASheet').innerHTML = `
+    <div class="drawhead">
+      <div class="drawtitle">
+        <span class="tag">SAIT · ELEC-256 · Exam Part A</span>
+        <h1>Complete the Ladder Diagram</h1>
+        <span class="steppill">${placed} / ${PART_A_SLOTS.length} placed · 20 marks</span>
+      </div>
+      <div class="row">
+        <button class="btn" id="paMenu">← Menu</button>
+        <button class="btn" id="paSkip">Skip to wiring →</button>
+      </div>
+    </div>
+    <div class="drawgrid">
+      <div class="drawcol">
+        <div class="lbl">Control Scenario <span class="r">Design #2</span></div>
+        <ol class="scenlist">${scenHtml}</ol>
+        <div class="lbl">KRPA 11-Pin Relay Reference</div>
+        <table class="pinref" style="background:#fff">
+          <thead><tr><th>Pole</th><th>COM (white)</th><th>NO (yellow)</th><th>NC (black)</th></tr></thead>
+          <tbody>
+            <tr><td>Pole 1</td><td>1</td><td>3</td><td>4</td></tr>
+            <tr><td>Pole 2</td><td>6</td><td>7</td><td>5</td></tr>
+            <tr><td>Pole 3</td><td>11</td><td>9</td><td>8</td></tr>
+            <tr><td>Coil (24V)</td><td colspan="3">+ Red = pin 2 &nbsp;·&nbsp; − Black = pin 10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="drawcol">
+        <div class="lbl">Click a box on the diagram, then pick its symbol <span class="r">Green light (G) already shown</span></div>
+        <div class="drawbox">${partADiagramSVG()}</div>
+        <div class="palbox">
+          <div class="palhead">
+            <b>${curSlot.label}</b>
+            <span class="small muted">Pick a symbol to place it on the diagram</span>
+          </div>
+          <div class="palgrid">${palHtml}</div>
+        </div>
+      </div>
+    </div>
+    <div class="drawfoot">
+      <button class="btn" id="paClear">Clear diagram</button>
+      <span class="small muted">${placed < PART_A_SLOTS.length ? `Click any dashed "?" box to fill it (${PART_A_SLOTS.length - placed} remaining)` : 'All 8 symbols placed — ready to submit!'}</span>
+      <button class="btn primary" id="submitPartA">Submit Part A &amp; start wiring →</button>
+    </div>`;
+
+  $('partASheet').querySelectorAll('[data-slot]').forEach(g => {
+    g.onclick = () => { partASel = g.dataset.slot; renderPartAOverlay(); };
+  });
+  $('partASheet').querySelectorAll('[data-pick]').forEach(b => {
+    b.onclick = () => {
+      S.partAAns[curSlot.id] = b.dataset.pick;
+      const curIdx = PART_A_SLOTS.findIndex(sl => sl.id === curSlot.id);
+      const nextEmpty = PART_A_SLOTS.slice(curIdx + 1).find(sl => !S.partAAns[sl.id])
+        || PART_A_SLOTS.find(sl => !S.partAAns[sl.id]);
+      if(nextEmpty) partASel = nextEmpty.id;
+      renderPartAOverlay();
+    };
+  });
+  $('paMenu').onclick = () => { $('partAOv').hidden = true; $('startOv').hidden = false; };
+  $('paClear').onclick = () => { S.partAAns = {}; partASel = PART_A_SLOTS[0].id; renderPartAOverlay(); };
+  const doSubmit = () => {
+    const res = gradePartA();
+    S.scores[0] = res.score;
+    S.details[0] = res.items;
+    S.lastFb = res.items;
+    S.fbTitle = `Part A marked · ${fmtPts(res.score)}/20`;
+    S.stage = 1;
+    $('partAOv').hidden = true;
+    toast(`Part A submitted: ${fmtPts(res.score)}/20. Now wire Part B (keep supply OFF!).`, res.score >= 16 ? 'good' : '');
+    renderAll();
+  };
+  $('submitPartA').onclick = doSubmit;
+  $('paSkip').onclick = () => {
+    S.scores[0] = 0;
+    S.details[0] = [{label:'Part A skipped', st:'info', pts:0, max:20, note:'Skipped straight to practical wiring.'}];
+    S.stage = 1;
+    $('partAOv').hidden = true;
+    toast('Skipped Part A — build your circuit on the 3D bench (keep supply OFF!).');
+    renderAll();
+  };
+}
+
+function renderAll(){ renderPills(); renderGuide(); renderDock(); updateHud(); }
+
+function onCallInstructor(){
+  if(S.supply.on){
+    S.energizedEarly = true;
+    S.supply.on = false;
+    recompute();
+  }
+  const res = gradePractical();
+  S.wireAttempts++;
+  S.lastFb = res.tests;
+  S.fbTitle = `Part B · Attempt ${S.wireAttempts}/2 · ${fmtPts(res.score)}/20`;
+  S.details[1] = res.tests;
+
+  if(res.allPass || S.wireAttempts >= 2){
+    S.scores[1] = res.score;
+    S.wirePassed = res.allPass;
+    finishExam();
+  } else {
+    toast(`Attempt 1: ${fmtPts(res.score)}/20. Fix the flagged items and call instructor again.`, 'bad');
+    renderAll();
+  }
+}
+
+function finishExam(){
+  const pA = S.scores[0] || 0;
+  const pB = S.scores[1] || 0;
+  const total = pA + pB;
+  const tm = fmtTime(Date.now() - S.t0);
+  const det = i => S.details[i]
+    ? '<div class="small muted">' + S.details[i].map(it => `${it.st==='ok'||(it.max>0&&it.pts>=it.max)?'✓':'✕'} ${it.label}: ${it.note}`).join('<br>') + '</div>'
+    : '<div class="small muted">Not reached.</div>';
+  const why = total >= 36 ? 'Excellent work! Both your H.O.A. ladder design and 24V relay wiring are lab-ready.'
+    : total >= 28 ? 'Solid passing run. Review any missed checks below and try once more.'
+    : 'Keep practicing! Walk through the Guided Practice mode, then retry Exam mode.';
+
+  $('resultSheet').innerHTML = `
+    <div class="lbl">SAIT · ELEC-256 · Design #2 Result <span class="r">time ${tm}</span></div>
+    <div class="row" style="align-items:baseline;gap:16px">
+      <div class="total">${fmtPts(total)}<small> / 40</small></div>
+      <p class="muted" style="flex:1;min-width:220px">${why}</p>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Section</th><th style="text-align:right">Marks</th></tr></thead>
+      <tbody>
+        <tr><td><b>Part A · Ladder Diagram &amp; Pin Numbers</b>${det(0)}</td><td class="n">${fmtPts(pA)} / 20</td></tr>
+        <tr><td><b>Part B · Practical Wiring (${S.wireAttempts} attempt${S.wireAttempts===1?'':'s'})</b>${det(1)}</td><td class="n">${fmtPts(pB)} / 20</td></tr>
+      </tbody>
+    </table>
+    <div class="row">
+      <button class="btn primary" id="resRetry">Retry Exam</button>
+      <button class="btn" id="resPrac">Guided Practice</button>
+      <button class="btn" id="resFree">Free mode on this bench</button>
+    </div>`;
+  $('resultOv').hidden = false;
+  $('resRetry').onclick = () => { $('resultOv').hidden = true; start('exam'); };
+  $('resPrac').onclick = () => { $('resultOv').hidden = true; start('practice'); };
+  $('resFree').onclick = () => {
+    $('resultOv').hidden = true;
+    S.mode = 'free'; S.stage = 2; S.pending = null;
+    renderAll();
+    toast('Free mode: bench unlocked — turn on 24V and test live!');
+  };
+  S.stage = 2;
+  renderPills();
+}
+
+// ================= interactions =================
+let toastT;
+function toast(msg, kind=''){
+  const t = $('toast');
+  t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800);
+}
+
+function cloneLeads(arr){ return arr.map(L => ({...L})); }
+function pushHistory(){
+  S.undoStack.push(cloneLeads(S.leads));
+  if(S.undoStack.length > 80) S.undoStack.shift();
+  S.redoStack = [];
+}
+function undo(){
+  if(!S.mode || !S.undoStack.length) return;
+  S.redoStack.push(cloneLeads(S.leads));
+  S.leads = S.undoStack.pop();
+  S.pending = null;
+  rebuildLeads();
+  recompute();
+  toast('Undo');
+}
+function redo(){
+  if(!S.mode || !S.redoStack.length) return;
+  S.undoStack.push(cloneLeads(S.leads));
+  S.leads = S.redoStack.pop();
+  S.pending = null;
+  rebuildLeads();
+  recompute();
+  toast('Redo');
+}
+function addLead(a, b){
+  if(a === b) return;
+  if(stackAt(a).length >= 3 || stackAt(b).length >= 3){
+    toast('That jack is full (max 2 recommended, 3 physical limit).', 'bad');
+    return;
+  }
+  pushHistory();
+  S.leads.push({id: S.nid++, a, b, color: S.color});
+  rebuildLeads();
+  recompute();
+}
+function removeLead(id){
+  if(!S.leads.some(L => L.id === id)) return;
+  pushHistory();
+  S.leads = S.leads.filter(L => L.id !== id);
+  rebuildLeads();
+  recompute();
+}
+function clickJack(id){
+  if(!S.mode) return;
+  if(S.tool === 'lead'){
+    if(!S.pending){
+      S.pending = id;
+      updateHighlights();
+      toast(`From ${JMAP[id].label} — click the other jack`);
+    } else if(S.pending === id){
+      S.pending = null;
+      updateHighlights();
+    } else {
+      const a = S.pending; S.pending = null;
+      addLead(a, id);
+    }
+  } else if(S.tool === 'remove'){
+    const st = stackAt(id);
+    if(st.length) removeLead(st[st.length-1][0].id);
+  }
+}
+
+function toggleSupply(){
+  if(!S.mode) return;
+  if(!S.supply.on && S.mode === 'exam' && S.stage === 1){
+    S.energizedEarly = true;
+    toast('Safety rule: Do NOT energize during Exam Part B! Call the instructor to test.', 'bad');
+    return;
+  }
+  if(!S.supply.on && S.mode === 'practice' && S.step < 6){
+    toast('Keep the 24V supply OFF while wiring! Energize on Step 7.', 'bad');
+  }
+  S.supply.on = !S.supply.on;
+  recompute();
+}
+
+function toggleSwitch(id){
+  if(id === 'SS1' || id === 'SS2'){
+    S.sw[id] = S.sw[id] === 0 ? -1 : S.sw[id] === -1 ? 1 : 0;
+    const nm = S.sw[id] === -1 ? 'HAND' : S.sw[id] === 1 ? 'AUTO' : 'OFF';
+    toast(`${id === 'SS1' ? 'H.O.A. (SS1)' : id} → ${nm}`);
+  } else {
+    S.sw[id] = !S.sw[id];
+    const lbl = id === 'SS3' ? 'SW3 (Master)' : id === 'SS4' ? 'FS2 (NC Float)' : id === 'SS5' ? 'PS4 (NO Press.)' : id;
+    toast(`${lbl} → ${S.sw[id] ? 'CLOSED' : 'OPEN'}`);
+  }
+  recompute();
+}
+
+// Raycasting for 3D clicks, momentary pushbuttons & hover tooltips
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e){
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left)/r.width)*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects([...pickJacks, ...pickControls, ...leadGroup.children], false);
+  return hits[0] ? hits[0].object : null;
+}
+
+let down = null, heldPB3D = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  down = [e.clientX, e.clientY];
+  const o = pick(e);
+  if(o && o.userData.pb){
+    heldPB3D = o.userData.pb;
+    S.pb[heldPB3D] = true;
+    controls.enabled = false;
+    recompute();
+  }
+});
+window.addEventListener('pointerup', e => {
+  if(heldPB3D){
+    S.pb[heldPB3D] = false;
+    heldPB3D = null;
+    controls.enabled = true;
+    recompute();
+    down = null;
+    return;
+  }
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!down) return;
+  const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+  down = null;
+  if(moved > 6) return;
+  const o = pick(e); if(!o) return;
+  const u = o.userData;
+  if(u.psSwitch) return toggleSupply();
+  if(u.sw) return toggleSwitch(u.sw);
+  if(S.tool === 'remove' && u.lead) return removeLead(u.lead);
+  if(u.jack) return clickJack(u.jack);
+  if(u.lead && S.tool === 'lead') toast('Switch to Remove tool (X) to unplug a lead');
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+  const tip = $('tip');
+  const o = pick(e);
+  const r = host.getBoundingClientRect();
+  let txt = '', cur = '';
+  if(o){
+    const u = o.userData;
+    if(u.pb){ txt = `${u.pb} pushbutton (press & hold)`; cur = 'pointer'; }
+    else if(u.sw){
+      const names = {SS1:'H.O.A. (SS1) 3-pos selector', SS2:'SS2 3-pos selector', SS3:'SW3 · Master Disconnect Switch', SS4:'FS2 · NC Float Switch', SS5:'PS4 · NO Pressure Switch'};
+      txt = `${names[u.sw] || u.sw} (click to toggle)`; cur = 'pointer';
+    }
+    else if(u.psSwitch){ txt = '24V Power Supply switch'; cur = 'pointer'; }
+    else if(u.jack){
+      const n = stackAt(u.jack).length;
+      txt = `${JMAP[u.jack].label}${n ? ` · ${n} plug${n===1?'':'s'}` : ''}`;
+      cur = 'pointer';
+    } else if(u.lead && S.tool === 'remove'){
+      txt = 'Unplug this lead'; cur = 'pointer';
+    }
+  }
+  if(txt){
+    tip.hidden = false; tip.textContent = txt;
+    tip.style.left = (e.clientX - r.left) + 'px';
+    tip.style.top  = (e.clientY - r.top) + 'px';
+  } else {
+    tip.hidden = true;
+  }
+  renderer.domElement.style.cursor = cur;
+});
+renderer.domElement.addEventListener('pointerleave', () => $('tip').hidden = true);
+
+// Right-panel HUD controls
+Object.entries(LEAD_COLORS).forEach(([k, c], i) => {
+  const b = document.createElement('button');
+  b.className = 'sw'; b.style.background = c; b.dataset.c = k;
+  b.title = `${k} lead (${i+1})`; b.setAttribute('aria-label', `${k} lead`);
+  b.onclick = () => { S.color = k; S.tool = 'lead'; updateHud(); };
+  $('swatches').appendChild(b);
+});
+document.querySelectorAll('.tool').forEach(b => b.onclick = () => {
+  S.tool = b.dataset.tool; S.pending = null; updateHud();
+});
+$('undoBtn').onclick = undo;
+$('redoBtn').onclick = redo;
+$('clearAll').onclick = () => { if(!S.leads.length) return; pushHistory(); S.leads = []; S.pending = null; rebuildLeads(); recompute(); toast('Bench cleared (Ctrl+Z to undo)'); };
+$('psToggle').onclick = toggleSupply;
+
+// Momentary HUD operator buttons
+function bindMomentary(btnId, pbId){
+  const el = $(btnId);
+  const press = e => { e.preventDefault(); S.pb[pbId] = true; recompute(); };
+  const release = () => { if(S.pb[pbId]){ S.pb[pbId] = false; recompute(); } };
+  el.addEventListener('pointerdown', press);
+  window.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('keydown', e => { if(e.key===' '||e.key==='Enter'){ press(e); } });
+  el.addEventListener('keyup', e => { if(e.key===' '||e.key==='Enter'){ release(); } });
+}
+['PB1','PB2','PB3','PB4','PB5','PB6'].forEach(id => bindMomentary('op' + id, id));
+['SS1','SS2'].forEach(id => {
+  [...$('op' + id).children].forEach(b => b.onclick = () => {
+    S.sw[id] = +b.dataset.p;
+    recompute();
+  });
+});
+$('opSS3').onclick = () => toggleSwitch('SS3');
+$('opSS4').onclick = () => toggleSwitch('SS4');
+$('opSS5').onclick = () => toggleSwitch('SS5');
+
+// Camera preset transitions
+const CAM_VIEWS = {
+  bench:  {pos: [0, 12.5, 25.5],  tgt: [0.2, 4.6, 0.2]},
+  pb:     {pos: [-6.8, 7.6, 14.5], tgt: [-9.2, 5.4, 1.4]},
+  rel:    {pos: [6.0, 7.8, 13.8],  tgt: [7.5, 5.8, 1.4]},
+  lights: {pos: [6.2, 4.8, 11.8],  tgt: [7.8, 1.6, 2.4]}
+};
+let camAnim = null;
+function goView(k){
+  const v = CAM_VIEWS[k]; if(!v) return;
+  [...$('camSeg').children].forEach(b => b.classList.toggle('on', b.dataset.v === k));
+  camAnim = {
+    p0: camera.position.clone(), p1: new THREE.Vector3(...v.pos),
+    t0: controls.target.clone(), t1: new THREE.Vector3(...v.tgt),
+    a: 0
+  };
+}
+[...$('camSeg').children].forEach(b => b.onclick = () => goView(b.dataset.v));
+
+// ================= Part A: How to Draw the Ladder Diagram Walkthrough =================
+const PDF_SCENARIO = [
+  'H.O.A. controls CRA.',
+  'In Hand mode, CRA will be energized if N.C. Float switch (FS2) is in a closed position.',
+  'In Auto mode, CRA will energize through a N.O. pressure switch (PS4) and FS2 in a closed position.',
+  'When CRA is energized, a RED light will be ON.',
+  'When CRA is de-energized, a GREEN light is ON.',
+  'A maintained switch (SW3) will de-energize the complete circuit at any time.'
+];
+
+const DRAW_STEPS = [
+  {
+    t: '1. Start with the +24V and 0V (−) power rails',
+    act: [], cov: [],
+    body: `<p>Begin with the vertical power rails: <b>+24V</b> (L1) on the left and <b>0V (−)</b> (L2) on the right.</p>
+      <ul>
+        <li><b>Control devices</b> (master switch, H.O.A. selector, field switches, relay contacts) go on the <b>left</b>.</li>
+        <li><b>Loads</b> (CRA coil and pilot lights) go on the <b>right</b>, connected directly to the 0V rail.</li>
+      </ul>`,
+    tip: 'Read Requirement #6 before drawing any rungs — because SW3 must kill the entire circuit, SW3 goes right at the top left before the bus splits!',
+    pins: []
+  },
+  {
+    t: '2. Master maintained switch (SW3) & switched hot bus',
+    act: [6], cov: [],
+    body: `<p>Requirement #6: <i>“A maintained switch (SW3) will de-energize the complete circuit at any time.”</i></p>
+      <ul>
+        <li>Draw maintained switch <b>SW3</b> first from the <b>+24V rail</b>.</li>
+        <li>Drop a vertical switched hot bus <b>after SW3</b> so every rung (H.O.A. control <i>and</i> both pilot lights) loses power when SW3 is opened.</li>
+      </ul>`,
+    tip: 'If you connected the Green pilot light directly to the +24V rail before SW3, it would stay ON when SW3 opens — failing the complete-circuit kill requirement!',
+    pins: []
+  },
+  {
+    t: '3. H.O.A. 3-position selector switch',
+    act: [1], cov: [],
+    body: `<p>Requirement #1: <b>H.O.A.</b> controls relay <b>CRA</b>.</p>
+      <ul>
+        <li>Connect <b>H.O.A. COM</b> to the switched bus after <b>SW3</b>.</li>
+        <li>Draw the upper output terminal for <b>HAND</b> (manual) and the lower output terminal for <b>AUTO</b> (automatic), with center <b>OFF</b> disconnecting both.</li>
+      </ul>`,
+    tip: 'On the SAIT bench, SS1 is your 3-position HAND / OFF / AUTO selector switch (with white COM in the middle).',
+    pins: []
+  },
+  {
+    t: '4. Add N.O. pressure switch (PS4) in the AUTO branch',
+    act: [3], cov: [1],
+    body: `<p>Requirement #3: in <b>Auto</b> mode, <b>CRA</b> energizes through a <b>N.O. pressure switch (PS4)</b> and <b>FS2</b>.</p>
+      <ul>
+        <li>On the lower <b>AUTO</b> line only, draw the <b>Normally Open Pressure Switch (PS4)</b> symbol (angled open blade with pressure diaphragm below).</li>
+        <li>Tie the right side of <b>PS4</b> back up into the <b>HAND</b> line so HAND bypasses PS4 while AUTO requires PS4 to close.</li>
+      </ul>`,
+    tip: 'Notice that HAND and (AUTO + PS4) are two parallel ways to feed the next switch — either HAND is selected, OR AUTO is selected and PS4 is closed.',
+    pins: []
+  },
+  {
+    t: '5. Add N.C. float switch (FS2) → CRA coil',
+    act: [2, 3], cov: [1],
+    body: `<p>Requirements #2 &amp; #3 both require <b>N.C. Float switch (FS2)</b> to be closed to energize <b>CRA</b>:</p>
+      <ul>
+        <li>After the Hand/Auto junction, draw <b>FS2 (N.C. Float Switch)</b> — closed blade across top of the right terminal with the round float ball below.</li>
+        <li>Connect to the <b>CRA coil</b> on the right, labeled KRPA pins <code>2</code> and <code>10</code>.</li>
+      </ul>`,
+    tip: 'Putting FS2 after the Hand/Auto junction acts as a safety interlock in BOTH Hand and Auto modes — if FS2 opens, CRA always drops out!',
+    pins: ['CRA coil: 2–10']
+  },
+  {
+    t: '6. CRA contacts → Red (NO) & Green (NC) pilot lights',
+    act: [4, 5], cov: [1, 2, 3],
+    body: `<p>Requirements #4 &amp; #5: <b>RED</b> light ON when CRA is energized, <b>GREEN</b> light ON when CRA is de-energized:</p>
+      <ul>
+        <li>From the switched bus <b>after SW3</b>, draw a <b>CRA NO contact</b> (<code>1–3</code>) feeding the <b>Red pilot light (R)</b>.</li>
+        <li>Below it, draw a <b>CRA NC contact</b> (<code>1–4</code>) feeding the <b>Green pilot light (G)</b>.</li>
+      </ul>`,
+    tip: 'Smart KRPA pin trick: because both rungs tap the exact same post-SW3 bus, you can share Pole 1 COM (pin 1) for BOTH contacts — 1–3 (NO) and 1–4 (NC)!',
+    pins: ['CRA coil: 2–10', 'CRA Pole 1 NO: 1–3', 'CRA Pole 1 NC: 1–4']
+  },
+  {
+    t: '7. Final check · Full mode & master-kill audit',
+    act: [6], cov: [1, 2, 3, 4, 5],
+    body: `<p>Verify every single operating condition across your completed ladder diagram:</p>
+      <ul>
+        <li><b>SW3 CLOSED, H.O.A. = OFF</b> → CRA OFF → <code>1–4</code> closed → <b>Green ON</b>, Red OFF.</li>
+        <li><b>H.O.A. = HAND</b> → CRA ON if <b>FS2</b> is closed (bypasses PS4) → <code>1–3</code> closed → <b>Red ON</b>, Green OFF.</li>
+        <li><b>H.O.A. = AUTO</b> → CRA ON only when <b>PS4 AND FS2</b> are both closed → <b>Red ON</b>.</li>
+        <li><b>SW3 OPEN</b> → switched bus goes dead → <b>CRA, Red, and Green ALL turn OFF</b>.</li>
+      </ul>`,
+    tip: 'Only 1 pole of CRA is needed! Next, wire this exact diagram cleanly on the 3D bench.',
+    pins: ['CRA coil: 2–10', 'CRA Pole 1 NO: 1–3', 'CRA Pole 1 NC: 1–4']
+  }
+];
+
+function drawRays(cx, cy, r){
+  const dirs = [[-1,-1],[1,-1],[-1,1],[1,1]];
+  return dirs.map(([dx,dy]) => {
+    const len = Math.hypot(dx,dy);
+    const x1 = cx + (dx/len)*(r+1.5), y1 = cy + (dy/len)*(r+1.5);
+    const x2 = cx + (dx/len)*(r+6), y2 = cy + (dy/len)*(r+6);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }).join('');
+}
+
+function progressiveLadderSVG(stepIdx){
+  const cls = minStep => stepIdx < minStep ? 'hid' : stepIdx === minStep ? 'new' : 'old';
+  const chk = stepIdx === 6;
+  return `<svg class="drawsvg" viewBox="-8 0 398 274" role="img" aria-label="Progressive Ladder Diagram Step ${stepIdx+1}">
+    <style>
+      .g.hid{opacity:0}
+      .g.old line,.g.old polyline,.g.old path,.g.old polygon{stroke:#1b2127;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .g.old circle.node{fill:#fff;stroke:#1b2127;stroke-width:2}
+      .g.old circle.dot{fill:#1b2127}
+      .g.old text{fill:#1b2127}
+      .g.old text.pin{fill:#5b6670}
+      .g.new line,.g.new polyline,.g.new path,.g.new polygon{stroke:#2563eb;stroke-width:2.8;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(37,99,235,.45))}
+      .g.new circle.node{fill:#eef4ff;stroke:#2563eb;stroke-width:2.5}
+      .g.new circle.dot{fill:#2563eb}
+      .g.new text{fill:#1d4ed8;font-weight:700}
+      .g.new text.pin{fill:#2563eb;font-weight:700}
+      .g.new .seq{opacity:0;animation:seqin .45s ease-out var(--d,0s) forwards}
+      .g.sweep{opacity:.28;animation:sweepin .5s ease-out var(--sd,0s) forwards}
+      @keyframes seqin{from{opacity:0}to{opacity:1}}
+      @keyframes sweepin{from{opacity:.28}to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.g.new .seq,.g.sweep{opacity:1;animation:none}}
+      text.lbl{font-family:"IBM Plex Mono",monospace;font-size:9.5px}
+      text.pin{font-family:"IBM Plex Mono",monospace;font-size:9px}
+    </style>
+
+    <!-- Step 0: +24V & 0V rails -->
+    <g class="g ${cls(0)}">
+      <g class="seq" style="--d:0.08s">
+        <text x="20" y="16" class="lbl" font-weight="700" text-anchor="middle">+24V</text>
+        <line x1="20" y1="24" x2="20" y2="52"/>
+      </g>
+      <g class="seq" style="--d:0.55s">
+        <text x="358" y="16" class="lbl" font-weight="700" text-anchor="middle">0V (−)</text>
+        <line x1="358" y1="24" x2="358" y2="254"/>
+      </g>
+    </g>
+
+    <!-- Step 1: Master switch SW3 + switched vertical bus -->
+    <g class="g ${cls(1)}${chk?' sweep':''}" style="${chk?'--sd:0.08s':''}">
+      <g class="seq" style="--d:0.08s">
+        <line x1="20" y1="52" x2="38" y2="52"/>
+        <circle cx="40" cy="52" r="2.6" class="node"/><circle cx="62" cy="52" r="2.6" class="node"/>
+        <line x1="40" y1="51" x2="64" y2="43"/>
+        <text x="51" y="38" class="pin" text-anchor="middle">SW3</text>
+      </g>
+      <g class="seq" style="--d:0.55s">
+        <line x1="64" y1="52" x2="86" y2="52"/>
+        <circle cx="80" cy="52" r="2.8" class="dot"/>
+        <line x1="80" y1="52" x2="80" y2="238"/>
+      </g>
+    </g>
+
+    <!-- Step 2: H.O.A. 3-position selector switch -->
+    <g class="g ${cls(2)}${chk?' sweep':''}" style="${chk?'--sd:0.30s':''}">
+      <g class="seq" style="--d:0.08s">
+        <line x1="86" y1="52" x2="108" y2="52"/>
+        <circle cx="110" cy="52" r="2.6" class="node"/>
+        <circle cx="138" cy="52" r="2.6" class="node"/>
+        <circle cx="138" cy="96" r="2.6" class="node"/>
+        <line x1="110" y1="52" x2="136" y2="48"/>
+        <line x1="123" y1="50" x2="123" y2="74"/>
+        <line x1="115" y1="74" x2="131" y2="74"/>
+        <text x="123" y="38" class="pin" text-anchor="middle">H.O.A.</text>
+        <text x="143" y="45" class="pin">HAND</text>
+        <text x="143" y="90" class="pin">AUTO</text>
+      </g>
+      <g class="seq" style="--d:0.58s">
+        <line x1="140" y1="52" x2="232" y2="52"/>
+      </g>
+    </g>
+
+    <!-- Step 3: AUTO branch -> PS4 (NO Pressure Switch) -> rejoins HAND -->
+    <g class="g ${cls(3)}${chk?' sweep':''}" style="${chk?'--sd:0.52s':''}">
+      <g class="seq" style="--d:0.08s">
+        <line x1="140" y1="96" x2="168" y2="96"/>
+        <circle cx="170" cy="96" r="2.6" class="node"/><circle cx="198" cy="96" r="2.6" class="node"/>
+        <line x1="170" y1="96" x2="196" y2="104"/>
+        <line x1="183" y1="100" x2="183" y2="109"/>
+        <path d="M 176 109 L 190 109 A 7 6 0 0 1 176 109 Z"/>
+        <text x="183" y="126" class="pin" text-anchor="middle">PS4</text>
+      </g>
+      <g class="seq" style="--d:0.58s">
+        <polyline points="200,96 222,96 222,52"/>
+        <circle cx="222" cy="52" r="2.8" class="dot"/>
+      </g>
+    </g>
+
+    <!-- Step 4: FS2 (NC Float Switch) -> CRA coil -->
+    <g class="g ${cls(4)}${chk?' sweep':''}" style="${chk?'--sd:0.74s':''}">
+      <g class="seq" style="--d:0.08s">
+        <line x1="232" y1="52" x2="244" y2="52"/>
+        <circle cx="246" cy="52" r="2.6" class="node"/><circle cx="274" cy="52" r="2.6" class="node"/>
+        <line x1="246" y1="50" x2="275" y2="46.5"/>
+        <line x1="260" y1="48.5" x2="260" y2="60"/>
+        <circle cx="260" cy="65" r="5" class="node"/>
+        <text x="260" y="81" class="pin" text-anchor="middle">FS2</text>
+      </g>
+      <g class="seq" style="--d:0.58s">
+        <line x1="276" y1="52" x2="303" y2="52"/>
+        <circle cx="318" cy="52" r="15" class="node"/>
+        <text x="318" y="52.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">CRA</text>
+        <text x="294" y="44" class="pin">2</text><text x="336" y="44" class="pin">10</text>
+        <line x1="333" y1="52" x2="358" y2="52"/>
+      </g>
+    </g>
+
+    <!-- Step 5: Rung 2 CRA NO (1-3) -> R & Rung 3 CRA NC (1-4) -> G -->
+    <g class="g ${cls(5)}${chk?' sweep':''}" style="${chk?'--sd:0.98s':''}">
+      <g class="seq" style="--d:0.08s">
+        <circle cx="80" cy="170" r="2.8" class="dot"/>
+        <line x1="80" y1="170" x2="128" y2="170"/>
+        <line x1="128" y1="161" x2="128" y2="179"/><line x1="142" y1="161" x2="142" y2="179"/>
+        <text x="116" y="164" class="pin">1</text><text x="146" y="164" class="pin">3</text>
+        <text x="135" y="189" class="pin" text-anchor="middle">CRA</text>
+        <line x1="142" y1="170" x2="306" y2="170"/>
+        <circle cx="318" cy="170" r="12" class="node"/>${drawRays(318,170,12)}
+        <text x="318" y="170.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">R</text>
+        <line x1="330" y1="170" x2="358" y2="170"/>
+      </g>
+      <g class="seq" style="--d:0.62s">
+        <line x1="80" y1="238" x2="128" y2="238"/>
+        <line x1="128" y1="229" x2="128" y2="247"/><line x1="142" y1="229" x2="142" y2="247"/>
+        <line x1="126" y1="247" x2="144" y2="229"/>
+        <text x="122" y="232" class="pin" text-anchor="end">1</text><text x="149" y="232" class="pin">4</text>
+        <text x="135" y="257" class="pin" text-anchor="middle">CRA</text>
+        <line x1="142" y1="238" x2="306" y2="238"/>
+        <circle cx="318" cy="238" r="12" class="node"/>${drawRays(318,238,12)}
+        <text x="318" y="238.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">G</text>
+        <line x1="330" y1="238" x2="358" y2="238"/>
+      </g>
+    </g>
+  </svg>`;
+}
+
+let drawStep = 0, drawReviewMode = false;
+function openDrawWalkthrough(isReview = false){
+  drawReviewMode = isReview;
+  drawStep = 0;
+  $('startOv').hidden = true;
+  $('drawOv').hidden = true;
+  $('partAOv').hidden = true;
+  $('resultOv').hidden = true;
+  partASel = PART_A_SLOTS[0].id;
+  $('drawOv').hidden = false;
+  renderDrawWalkthrough();
+}
+function closeDrawToPractice(){
+  $('drawOv').hidden = true;
+  if(!drawReviewMode) start('practice');
+}
+function renderDrawWalkthrough(){
+  const st = DRAW_STEPS[drawStep];
+  const last = drawStep === DRAW_STEPS.length - 1;
+  const scenHtml = PDF_SCENARIO.map((txt, i) => {
+    const n = i + 1;
+    const cls = st.act.includes(n) ? 'act' : st.cov.includes(n) ? 'cov' : '';
+    const sym = st.cov.includes(n) && !st.act.includes(n) ? '✓' : n;
+    return `<li class="${cls}"><span class="sn">${sym}</span><span>${txt}</span></li>`;
+  }).join('');
+
+  const prevPins = drawStep > 0 ? DRAW_STEPS[drawStep - 1].pins : [];
+  const mkChip = (key, label) => {
+    const isNow = st.pins.includes(key);
+    const isNew = isNow && !prevPins.includes(key);
+    return `<span class="pinchip${isNew?' used':isNow?' done':''}">${label}</span>`;
+  };
+  const craChips = [
+    ['CRA coil: 2–10', 'Coil 2–10'],
+    ['CRA Pole 1 NO: 1–3', 'Pole 1 NO (1–3)'],
+    ['CRA Pole 1 NC: 1–4', 'Pole 1 NC (1–4)']
+  ].map(([k, l]) => mkChip(k, l)).join('');
+
+  const dotsHtml = DRAW_STEPS.map((_, i) =>
+    `<button class="sdotbtn${i===drawStep?' cur':i<drawStep?' past':''}" data-ds="${i}" title="Step ${i+1}">${i+1}</button>`
+  ).join('');
+
+  $('drawSheet').innerHTML = `
+    <div class="drawhead">
+      <div class="drawtitle">
+        <span class="tag">SAIT · ELEC-256 · Design #2</span>
+        <h1>How to Draw the Ladder Diagram</h1>
+        <span class="steppill">Step ${drawStep+1} of ${DRAW_STEPS.length}</span>
+      </div>
+      <div class="row">
+        ${drawReviewMode ? '' : '<button class="btn" id="dwBackMenu">← Menu</button>'}
+        <button class="btn" id="dwSkip">${drawReviewMode ? 'Return to 3D bench' : 'Skip to 3D wiring →'}</button>
+      </div>
+    </div>
+    <div class="drawgrid">
+      <div class="drawcol">
+        <div class="lbl">Control Scenario <span class="r">Design #2 · H.O.A.</span></div>
+        <ol class="scenlist">${scenHtml}</ol>
+        <div class="lbl">KRPA 11-Pin Allocation (Shared Pole 1 COM)</div>
+        <div class="pingroup">
+          <div class="pinrow"><span class="rname">CRA</span>${craChips}</div>
+        </div>
+      </div>
+      <div class="drawcol">
+        <div class="lbl"><span>Ladder Diagram Worksheet</span><span class="row" style="gap:8px"><span class="r" style="color:#2563eb;font-weight:600">${last ? 'Complete — ready to wire!' : 'Blue = added in this step'}</span><button class="btn sm" id="dwReplay" style="font-family:var(--f-body);text-transform:none;letter-spacing:0;padding:1px 7px;font-size:11.5px" title="Replay step animation">↻ Replay</button></span></div>
+        <div class="drawbox" id="dwBox">${progressiveLadderSVG(drawStep)}</div>
+        <div class="drawcard">
+          <h2>${st.t}</h2>
+          ${st.body}
+          <div class="drawtip"><b>Exam tip:</b><span>${st.tip}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="drawfoot">
+      <button class="btn" id="dwPrev" ${drawStep===0?'disabled':''}>← Previous</button>
+      <div class="stepdots">${dotsHtml}</div>
+      <button class="btn primary" id="dwNext">${last ? (drawReviewMode ? 'Return to 3D bench' : 'Start 3D Wiring Tutorial →') : 'Next step →'}</button>
+    </div>`;
+
+  const bm = $('dwBackMenu');
+  if(bm) bm.onclick = () => { $('drawOv').hidden = true; $('startOv').hidden = false; };
+  $('dwSkip').onclick = closeDrawToPractice;
+  $('dwReplay').onclick = () => { const b = $('dwBox'); if(b) b.innerHTML = progressiveLadderSVG(drawStep); };
+  $('dwPrev').onclick = () => { if(drawStep > 0){ drawStep--; renderDrawWalkthrough(); } };
+  $('dwNext').onclick = () => {
+    if(last) closeDrawToPractice();
+    else { drawStep++; renderDrawWalkthrough(); }
+  };
+  $('drawSheet').querySelectorAll('[data-ds]').forEach(b => {
+    b.onclick = () => { drawStep = +b.dataset.ds; renderDrawWalkthrough(); };
+  });
+}
+
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if(!$('drawOv').hidden){
+    if(e.key === 'ArrowRight' || e.key === 'Enter'){
+      e.preventDefault();
+      if(drawStep < DRAW_STEPS.length - 1){ drawStep++; renderDrawWalkthrough(); }
+      else closeDrawToPractice();
+    } else if(e.key === 'ArrowLeft'){
+      e.preventDefault();
+      if(drawStep > 0){ drawStep--; renderDrawWalkthrough(); }
+    } else if(e.key === 'Escape'){
+      closeDrawToPractice();
+    }
+    return;
+  }
+  if(e.ctrlKey || e.metaKey){
+    const k = e.key.toLowerCase();
+    if(k === 'z' && !e.shiftKey){ e.preventDefault(); undo(); return; }
+    if(k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); redo(); return; }
+    return;
+  }
+  const keys = Object.keys(LEAD_COLORS);
+  if(/^[1-5]$/.test(e.key)){ S.color = keys[+e.key-1]; S.tool = 'lead'; updateHud(); }
+  else if(e.key === 'l' || e.key === 'L'){ S.tool = 'lead'; updateHud(); }
+  else if(e.key === 'x' || e.key === 'X'){ S.tool = 'remove'; S.pending = null; updateHud(); }
+  else if(e.key === 'Escape'){ S.pending = null; updateHighlights(); }
+});
+
+$('menuBtn').onclick = () => { $('resultOv').hidden = true; $('drawOv').hidden = true; $('partAOv').hidden = true; $('startOv').hidden = false; };
+$('goPractice').onclick = () => openDrawWalkthrough(false);
+$('goExam').onclick = () => start('exam');
+$('goSandbox').onclick = () => start('sandbox');
+
+// ================= start / reset =================
+function start(mode){
+  Object.assign(S, {
+    mode, leads: [], nid: 1,
+    undoStack: [], redoStack: [],
+    supply: {on: false},
+    tool: 'lead', color: 'red', pending: null,
+    pb: {PB1:false, PB2:false, PB3:false, PB4:false, PB5:false, PB6:false},
+    sw: {SS1:0, SS2:0, SS3:true, SS4:true, SS5:false},
+    relays: {CR1:false, CR2:false, TR1:false, TR2:false, SSR:false},
+    timerStart: {TR1:null, TR2:null}, timerCoil: {TR1:false, TR2:false},
+    stage: 0, step: 0,
+    scores: [null, null], details: [null, null], deductions: [],
+    wireAttempts: 0, wirePassed: false, energizedEarly: false,
+    partAAns: {}, partAMarks: {},
+    testChecklist: {offGreen:false, handOn:false, handFs2Open:false, autoWait:false, autoOn:false, sw3Kill:false},
+    lastFb: null, fbTitle: '',
+    t0: Date.now()
+  });
+  $('startOv').hidden = true;
+  $('drawOv').hidden = true;
+  $('partAOv').hidden = true;
+  $('resultOv').hidden = true;
+  partASel = PART_A_SLOTS[0].id;
+  goView('bench');
+  rebuildLeads();
+  recompute();
+  renderAll();
+}
+
+function fmtTime(ms){
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+setInterval(() => {
+  if(S.mode === 'exam') $('timer').textContent = fmtTime(Date.now() - S.t0);
+  if(S.supply.on && (S.timerCoil.TR1 || S.timerCoil.TR2)) recompute();
+}, 250);
+
+// Initial render behind start overlay
+recompute();
+renderPills();
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(() => { drawPBPanel(); drawPSFace(); drawRLFace(); drawApronFace(); });
+}
+
+// ================= WASD camera & render loop =================
+const held = new Set();
+const typing = e => ['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName);
+window.addEventListener('keydown', e => {
+  if(typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if('wasdqe'.includes(k) && k.length === 1){ held.add(k); e.preventDefault(); }
+  if(e.key === 'Shift') held.add('shift');
+});
+window.addEventListener('keyup', e => {
+  held.delete(e.key.toLowerCase());
+  if(e.key === 'Shift') held.delete('shift');
+});
+window.addEventListener('blur', () => held.clear());
+
+const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _mv = new THREE.Vector3();
+function moveCamera(dt){
+  if(!held.size) return;
+  camAnim = null;
+  camera.getWorldDirection(_fwd); _fwd.y = 0;
+  if(_fwd.lengthSq() < 1e-6) _fwd.set(0, 0, -1);
+  _fwd.normalize();
+  _right.crossVectors(_fwd, UP).normalize();
+  _mv.set(0, 0, 0);
+  if(held.has('w')) _mv.add(_fwd);
+  if(held.has('s')) _mv.sub(_fwd);
+  if(held.has('d')) _mv.add(_right);
+  if(held.has('a')) _mv.sub(_right);
+  if(held.has('e')) _mv.y += 1;
+  if(held.has('q')) _mv.y -= 1;
+  if(!_mv.lengthSq()) return;
+  const speed = (held.has('shift') ? 22 : 11) * dt;
+  _mv.normalize().multiplyScalar(speed);
+  const nt = controls.target.clone().add(_mv);
+  nt.x = Math.max(-24, Math.min(24, nt.x));
+  nt.z = Math.max(-18, Math.min(18, nt.z));
+  nt.y = Math.max(0.5, Math.min(14, nt.y));
+  _mv.subVectors(nt, controls.target);
+  controls.target.add(_mv);
+  camera.position.add(_mv);
+  if(camera.position.y < 0.8) camera.position.y = 0.8;
+}
+
+const clock = new THREE.Clock();
+let lastT = performance.now();
+(function loop(){
+  const now = performance.now();
+  const dt = Math.min((now - lastT) / 1000, 0.05);
+  lastT = now;
+
+  if(camAnim){
+    camAnim.a = Math.min(1, camAnim.a + dt * 3.4);
+    const e = 1 - Math.pow(1 - camAnim.a, 3);
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    controls.target.lerpVectors(camAnim.t0, camAnim.t1, e);
+    if(camAnim.a >= 1) camAnim = null;
+  }
+
+  const t = clock.getElapsedTime();
+  const s = 1 + 0.18 * Math.sin(t * 5);
+  for(const j of JACKS) if(j.ring.visible) j.ring.scale.set(s, s, s);
+
+  moveCamera(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+})();
+})();
+</script>
+</body>
+</html>
