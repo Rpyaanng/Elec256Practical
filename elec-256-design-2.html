@@ -2160,6 +2160,7 @@ function renderGuide(){
       <h2>${titles[S.stage]}</h2>
       ${txt}
     </div>`;
+    if(S.stage === 1) h += `<div class="sec"><div class="lbl">Ladder Diagram <span class="r">Wire from this</span></div>${ladderSVG()}<p class="small muted" style="margin:4px 0 0">Contact pin numbers are an example. Any free pole of the same NO/NC type works.</p></div>`;
     h += `<div class="sec"><div class="lbl">Design #2 Requirements</div><div class="spec"><ul>
       <li><b>H.O.A.</b> controls <b>CRA</b>.</li>
       <li><b>Hand</b>: CRA energizes if <b>FS2 (NC)</b> is closed.</li>

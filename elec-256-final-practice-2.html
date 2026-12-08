@@ -2282,6 +2282,7 @@ function renderGuide(){
       <h2>${titles[S.stage]}</h2>
       ${txt}
     </div>`;
+    if(S.stage === 1) h += `<div class="sec"><div class="lbl">Ladder Diagram <span class="r">Wire from this</span></div>${ladderSVG()}<p class="small muted" style="margin:4px 0 0">Contact pin numbers are an example. Any free pole of the same NO/NC type works.</p></div>`;
     h += `<div class="sec"><div class="lbl">Control Scenario</div><div class="spec"><ol>
       <li>NC temperature switch (<b>T.S.</b>) provides 2-wire ON/OFF control of <b>CR1</b>.</li>
       <li>When <b>CR1</b> is ON, a <b>CR1</b> contact turns the green pilot light ON.</li>
