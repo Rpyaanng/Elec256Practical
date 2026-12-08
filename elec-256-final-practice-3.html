@@ -1565,11 +1565,11 @@ const PART_A_SLOTS = [
     ], ans:'CR1 NO (1–3)'},
   {id:'r1_coil',  group:1, x:308, y:44,  w:56, h:38, label:'Top path load (right side)',
     opts:[
-      {k:'CR1 (2–10)', sym:'coil', dev:'CR1', txt:'CR1 Coil (2–10)'},
-      {k:'CR2 (2–10)', sym:'coil', dev:'CR2', txt:'CR2 Coil (2–10)'},
+      {k:'CR1 Coil', sym:'coil', dev:'CR1', txt:'CR1 Coil'},
+      {k:'CR2 Coil', sym:'coil', dev:'CR2', txt:'CR2 Coil'},
       {k:'Green light', sym:'lampG', txt:'Green Light'},
       {k:'2 Red lights', sym:'lampsR_p', txt:'2 Red Lights'}
-    ], ans:'CR1 (2–10)'},
+    ], ans:'CR1 Coil'},
   {id:'r2_con',   group:2, x:86,  y:132, w:54, h:34, label:'Contact controlling the two red lights',
     opts:[
       {k:'CR1 NC (6–5)', sym:'c_nc', p1:'6', p2:'5', dev:'CR1', txt:'CR1 NC (6–5)'},
@@ -1582,7 +1582,7 @@ const PART_A_SLOTS = [
       {k:'2 Red lights in parallel', sym:'lampsR_p', txt:'2 Red (parallel)'},
       {k:'2 Red lights in series',   sym:'lampsR_s', txt:'2 Red (series)'},
       {k:'2 Green lights in parallel', sym:'lampsG_p', txt:'2 Green (parallel)'},
-      {k:'CR2 (2–10)', sym:'coil', dev:'CR2', txt:'CR2 Coil (2–10)'}
+      {k:'CR2 Coil', sym:'coil', dev:'CR2', txt:'CR2 Coil'}
     ], ans:'2 Red lights in parallel'},
   {id:'r3_con',   group:3, x:86,  y:186, w:54, h:34, label:'CR1 contact feeding the pressure switch',
     opts:[
@@ -1600,11 +1600,11 @@ const PART_A_SLOTS = [
     ], ans:'P.S. NO'},
   {id:'r3_coil',  group:3, x:308, y:186, w:56, h:38, label:'Relay coil controlled by the pressure switch',
     opts:[
-      {k:'CR2 (2–10)', sym:'coil', dev:'CR2', txt:'CR2 Coil (2–10)'},
-      {k:'CR1 (2–10)', sym:'coil', dev:'CR1', txt:'CR1 Coil (2–10)'},
+      {k:'CR2 Coil', sym:'coil', dev:'CR2', txt:'CR2 Coil'},
+      {k:'CR1 Coil', sym:'coil', dev:'CR1', txt:'CR1 Coil'},
       {k:'Green light', sym:'lampG', txt:'Green Light'},
       {k:'Red light', sym:'lampR', txt:'Red Light'}
-    ], ans:'CR2 (2–10)'},
+    ], ans:'CR2 Coil'},
   {id:'r4_con',   group:4, x:86,  y:236, w:54, h:34, label:'Contact turning on the green light',
     opts:[
       {k:'CR2 NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CR2', txt:'CR2 NO (1–3)'},
@@ -1694,8 +1694,7 @@ function drawMiniSym(opt, cx, cy, isMini=false){
     const r = isMini ? 12 : 14;
     return `${g0}<line x1="${cx-24}" y1="${cy}" x2="${cx-r}" y2="${cy}"/><line x1="${cx+r}" y1="${cy}" x2="${cx+24}" y2="${cy}"/>
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="#eef4ff"/></g>
-      <text x="${cx}" y="${cy+0.5}" font-family="IBM Plex Mono,monospace" font-size="${isMini?8.5:9}" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">${opt.dev}</text>
-      ${isMini?'':`<text x="${cx-19}" y="${cy-7}" class="pin" text-anchor="middle" fill="${col}">2</text><text x="${cx+20}" y="${cy-7}" class="pin" text-anchor="middle" fill="${col}">10</text>`}`;
+      <text x="${cx}" y="${cy+0.5}" font-family="IBM Plex Mono,monospace" font-size="${isMini?8.5:9}" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">${opt.dev}</text>`;
   }
   if(opt.sym === 'lampG' || opt.sym === 'lampR'){
     const ch = opt.sym === 'lampG' ? 'G' : 'R';
@@ -1816,7 +1815,6 @@ function ladderSVG(){
     <line id="sv_r1c" x1="136" y1="36" x2="254" y2="36" class="w"/>
     <circle id="sv_cr1" cx="268" cy="36" r="14" class="dev"/>
     <text x="268" y="36.5" class="tx" font-weight="700" text-anchor="middle" dominant-baseline="central">CR1</text>
-    <text x="247" y="29" class="pin">2</text><text x="283" y="29" class="pin">10</text>
     <line id="sv_l2_cr1" x1="282" y1="36" x2="300" y2="36" class="w"/>
 
     <!-- Rung 2: CR1 NC (6-5) -> R // R -->
@@ -1849,7 +1847,6 @@ function ladderSVG(){
     <line id="sv_r3c" x1="156" y1="154" x2="254" y2="154" class="w"/>
     <circle id="sv_cr2" cx="268" cy="154" r="14" class="dev"/>
     <text x="268" y="154.5" class="tx" font-weight="700" text-anchor="middle" dominant-baseline="central">CR2</text>
-    <text x="247" y="147" class="pin">2</text><text x="283" y="147" class="pin">10</text>
     <line id="sv_l2_cr2" x1="282" y1="154" x2="300" y2="154" class="w"/>
 
     <!-- Rung 4: CR2 NO (1-3) -> G -->
@@ -2271,7 +2268,7 @@ function renderGuide(){
     const titles = ['Part A · Ladder Diagram', 'Part B · Practical Wiring'];
     const txt = S.stage === 0
       ? `<p>Complete the ladder diagram worksheet before wiring the bench.</p>
-         <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC), Coil (2–10).</p>`
+         <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC).</p>`
       : `<p>Build the circuit with banana leads. <b>Do NOT energize the power supply!</b> The instructor will energize and test the circuit.</p>
          <p class="hint">Attempt ${Math.min(S.wireAttempts+1, 2)} of 2. Red from +24V, black from −0V, ≤2 plugs per jack, and wire a <b>green START button above a red STOP button</b> (e.g. PB1 over PB2 or PB3 over PB4). Use SS3 as your NO pressure switch (P.S.).</p>`;
     h += `<div class="sec stepcard">
@@ -2876,10 +2873,10 @@ const DRAW_STEPS = [
       <ul>
         <li>From the <b>+24V rail</b>, draw a <b>Normally Closed (NC) STOP pushbutton</b> first — movable bar <b>below</b> and touching the two contacts.</li>
         <li>In series, draw a <b>Normally Open (NO) START pushbutton</b> — movable bar <b>above</b> and not touching the contacts.</li>
-        <li>On the right, draw the <b>CR1 coil</b> circle to the 0V rail and label its KRPA coil pins <code>2</code> (left) and <code>10</code> (right).</li>
+        <li>On the right, draw the <b>CR1 coil</b> circle to the 0V rail.</li>
       </ul>`,
     tip: 'STOP is always NC so pressing it — or a loose wire — safely interrupts power. On the physical panel, always pick a green START button positioned above a red STOP button (PB1 over PB2, or PB3 over PB4).',
-    pins: ['CR1 coil: 2–10']
+    pins: []
   },
   {
     t: '3. Add the CR1 seal-in (holding) contact',
@@ -2890,7 +2887,7 @@ const DRAW_STEPS = [
         <li>Assign it to <b>CR1 Pole 1 NO</b> on your KRPA 11-pin relay: pins <code>1</code> (COM) and <code>3</code> (NO).</li>
       </ul>`,
     tip: 'This 3-wire seal-in also satisfies Scenario #6: if power is lost, CR1 unlatches and will not auto-restart when power returns.',
-    pins: ['CR1 coil: 2–10', 'CR1 Pole 1 NO: 1–3']
+    pins: ['CR1 Pole 1 NO: 1–3']
   },
   {
     t: '4. Two red pilot lights when CR1 is OFF',
@@ -2902,7 +2899,7 @@ const DRAW_STEPS = [
         <li>Draw both red pilot lights (<b>R</b>) on the right <b>in parallel</b> so each gets the full 24V.</li>
       </ul>`,
     tip: 'As soon as CR1 energizes, this NC contact opens and automatically turns both red lights OFF — that satisfies Scenario #3 with no extra lines.',
-    pins: ['CR1 coil: 2–10', 'CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5']
+    pins: ['CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5']
   },
   {
     t: '5. CR1 contact → Pressure switch → CR2 coil',
@@ -2911,10 +2908,10 @@ const DRAW_STEPS = [
       <ul>
         <li>Start the next line from the <b>+24V rail</b> with a <b>CR1 Normally Open (NO) contact</b> (<code>—||—</code>) — assign <b>CR1 Pole 3 NO</b>: pins <code>11</code> (COM) and <code>9</code> (NO).</li>
         <li><b>In series</b> after it, draw the <b>Normally Open Pressure Switch (P.S.)</b> symbol (pressure actuator below an open angled blade).</li>
-        <li>Finish the line at the <b>CR2 coil</b> on the right, labeled pins <code>2</code> and <code>10</code>.</li>
+        <li>Finish the line at the <b>CR2 coil</b> on the right.</li>
       </ul>`,
     tip: 'Series = AND logic: CR2 needs CR1 ON and P.S. closed. Never connect P.S. directly to the +24V rail — closing P.S. while CR1 is OFF must not energize CR2.',
-    pins: ['CR1 coil: 2–10', 'CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5', 'CR1 Pole 3 NO: 11–9', 'CR2 coil: 2–10']
+    pins: ['CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5', 'CR1 Pole 3 NO: 11–9']
   },
   {
     t: '6. CR2 contact → Green pilot light',
@@ -2926,7 +2923,7 @@ const DRAW_STEPS = [
         <li>Connect across to the green pilot light (<b>G</b>) on the 0V rail.</li>
       </ul>`,
     tip: 'CR2 is a separate physical relay with its own 11 pins, so its contacts start fresh at Pole 1 (1–3).',
-    pins: ['CR1 coil: 2–10', 'CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5', 'CR1 Pole 3 NO: 11–9', 'CR2 coil: 2–10', 'CR2 Pole 1 NO: 1–3']
+    pins: ['CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5', 'CR1 Pole 3 NO: 11–9', 'CR2 Pole 1 NO: 1–3']
   },
   {
     t: '7. Final check · STOP, power loss & pin audit',
@@ -2938,7 +2935,7 @@ const DRAW_STEPS = [
         <li><b>CR1 (6–5)</b> closes → both red pilot lights turn back ON.</li>
       </ul>`,
     tip: 'All 6 requirements pass and every KRPA pin is unique. Next, wire this exact diagram top-down on the 3D bench!',
-    pins: ['CR1 coil: 2–10', 'CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5', 'CR1 Pole 3 NO: 11–9', 'CR2 coil: 2–10', 'CR2 Pole 1 NO: 1–3']
+    pins: ['CR1 Pole 1 NO: 1–3', 'CR1 Pole 2 NC: 6–5', 'CR1 Pole 3 NO: 11–9', 'CR2 Pole 1 NO: 1–3']
   }
 ];
 
@@ -3008,7 +3005,6 @@ function progressiveLadderSVG(stepIdx){
         <line x1="160" y1="44" x2="296" y2="44"/>
         <circle cx="312" cy="44" r="16" class="node"/>
         <text x="312" y="44.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">CR1</text>
-        <text x="287" y="36" class="pin">2</text><text x="330" y="36" class="pin">10</text>
         <line x1="328" y1="44" x2="352" y2="44"/>
       </g>
     </g>
@@ -3074,7 +3070,6 @@ function progressiveLadderSVG(stepIdx){
         <line x1="184" y1="182" x2="296" y2="182"/>
         <circle cx="312" cy="182" r="16" class="node"/>
         <text x="312" y="182.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">CR2</text>
-        <text x="287" y="174" class="pin">2</text><text x="330" y="174" class="pin">10</text>
         <line x1="328" y1="182" x2="352" y2="182"/>
       </g>
     </g>
@@ -3130,13 +3125,11 @@ function renderDrawWalkthrough(){
     return `<span class="pinchip${isNew?' used':isNow?' done':''}">${label}</span>`;
   };
   const cr1Chips = [
-    ['CR1 coil: 2–10', 'Coil 2–10'],
     ['CR1 Pole 1 NO: 1–3', 'Pole 1 NO (1–3)'],
     ['CR1 Pole 2 NC: 6–5', 'Pole 2 NC (6–5)'],
     ['CR1 Pole 3 NO: 11–9', 'Pole 3 NO (11–9)']
   ].map(([k, l]) => mkChip(k, l)).join('');
   const cr2Chips = [
-    ['CR2 coil: 2–10', 'Coil 2–10'],
     ['CR2 Pole 1 NO: 1–3', 'Pole 1 NO (1–3)']
   ].map(([k, l]) => mkChip(k, l)).join('');
 

@@ -1524,11 +1524,11 @@ const PART_A_SLOTS = [
     ], ans:'FS2 (NC)'},
   {id:'r1_coil', group:2, x:314, y:48,  w:52, h:36, label:'Top rung load (right side)',
     opts:[
-      {k:'CRA (2–10)',  sym:'coil', dev:'CRA', txt:'CRA Coil (2–10)'},
+      {k:'CRA Coil',  sym:'coil', dev:'CRA', txt:'CRA Coil'},
       {k:'Red light',   sym:'lampR', txt:'Red Light (R)'},
       {k:'Green light', sym:'lampG', txt:'Green Light (G)'},
-      {k:'CR2 (2–10)',  sym:'coil', dev:'CR2', txt:'CR2 Coil (2–10)'}
-    ], ans:'CRA (2–10)'},
+      {k:'CR2 Coil',  sym:'coil', dev:'CR2', txt:'CR2 Coil'}
+    ], ans:'CRA Coil'},
   {id:'r2_con',  group:3, x:136, y:168, w:56, h:34, label:'Contact powering the energized pilot light',
     opts:[
       {k:'CRA NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CRA', txt:'CRA NO (1–3)'},
@@ -1540,7 +1540,7 @@ const PART_A_SLOTS = [
     opts:[
       {k:'Red light',   sym:'lampR', txt:'Red Light (R)'},
       {k:'Green light', sym:'lampG', txt:'Green Light (G)'},
-      {k:'CRA (2–10)',  sym:'coil', dev:'CRA', txt:'CRA Coil (2–10)'},
+      {k:'CRA Coil',  sym:'coil', dev:'CRA', txt:'CRA Coil'},
       {k:'2 Red lights',sym:'lampsR_p', txt:'2 Red (parallel)'}
     ], ans:'Red light'},
   {id:'r3_con',  group:4, x:136, y:236, w:56, h:34, label:'Contact powering the Green light (CRA OFF)',
@@ -1625,8 +1625,7 @@ function drawMiniSym(opt, cx, cy, isMini=false){
     const r = isMini ? 12 : 14;
     return `${g0}<line x1="${cx-24}" y1="${cy}" x2="${cx-r}" y2="${cy}"/><line x1="${cx+r}" y1="${cy}" x2="${cx+24}" y2="${cy}"/>
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="#eef4ff"/></g>
-      <text x="${cx}" y="${cy+0.5}" font-family="IBM Plex Mono,monospace" font-size="${isMini?8.5:9}" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">${opt.dev}</text>
-      ${isMini?'':`<text x="${cx-19}" y="${cy-7}" class="pin" text-anchor="middle" fill="${col}">2</text><text x="${cx+20}" y="${cy-7}" class="pin" text-anchor="middle" fill="${col}">10</text>`}`;
+      <text x="${cx}" y="${cy+0.5}" font-family="IBM Plex Mono,monospace" font-size="${isMini?8.5:9}" font-weight="700" fill="${col}" text-anchor="middle" dominant-baseline="central">${opt.dev}</text>`;
   }
   if(opt.sym === 'lampG' || opt.sym === 'lampR'){
     const ch = opt.sym === 'lampG' ? 'G' : 'R';
@@ -1746,7 +1745,6 @@ function ladderSVG(){
     <line id="sv_cra_in" x1="224" y1="40" x2="256" y2="40" class="w"/>
     <circle id="sv_cr1" cx="270" cy="40" r="13.5" class="dev"/>
     <text x="270" y="40.5" class="tx" font-weight="700" text-anchor="middle" dominant-baseline="central">CRA</text>
-    <text x="249" y="33" class="pin">2</text><text x="285" y="33" class="pin">10</text>
     <line id="sv_l2_cra" x1="283.5" y1="40" x2="302" y2="40" class="w"/>
 
     <!-- Rung 2: CRA NO (1-3) -> Red light -->
@@ -2154,7 +2152,7 @@ function renderGuide(){
     const titles = ['Part A · Ladder Diagram', 'Part B · Practical Wiring'];
     const txt = S.stage === 0
       ? `<p>Complete the ladder diagram worksheet before wiring the bench.</p>
-         <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC), Coil (2–10).</p>`
+         <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC).</p>`
       : `<p>Build the circuit with banana leads. <b>Do NOT energize the power supply!</b> The instructor will energize and test the circuit.</p>
          <p class="hint">Attempt ${Math.min(S.wireAttempts+1, 2)} of 2. Red from +24V, black from −0V, ≤2 plugs per jack. Use <b>SS1 (H.O.A.)</b>, <b>SS3 (SW3)</b>, <b>SS4 (FS2)</b>, and <b>SS2 (as PS4)</b> with <b>CR1 (CRA)</b>.</p>`;
     h += `<div class="sec stepcard">
@@ -2761,10 +2759,10 @@ const DRAW_STEPS = [
     body: `<p>Requirements #2 &amp; #3 both require <b>N.C. Float switch (FS2)</b> to be closed to energize <b>CRA</b>:</p>
       <ul>
         <li>After the Hand/Auto junction, draw <b>FS2 (N.C. Float Switch)</b> — closed blade across top of the right terminal with the round float ball below.</li>
-        <li>Connect to the <b>CRA coil</b> on the right, labeled KRPA pins <code>2</code> and <code>10</code>.</li>
+        <li>Connect to the <b>CRA coil</b> on the right.</li>
       </ul>`,
     tip: 'Putting FS2 after the Hand/Auto junction acts as a safety interlock in BOTH Hand and Auto modes — if FS2 opens, CRA always drops out!',
-    pins: ['CRA coil: 2–10']
+    pins: []
   },
   {
     t: '6. CRA contacts → Red (NO) & Green (NC) pilot lights',
@@ -2775,7 +2773,7 @@ const DRAW_STEPS = [
         <li>Below it, draw a <b>CRA NC contact</b> (<code>1–4</code>) feeding the <b>Green pilot light (G)</b>.</li>
       </ul>`,
     tip: 'Smart KRPA pin trick: because both rungs tap the exact same post-SW3 bus, you can share Pole 1 COM (pin 1) for BOTH contacts — 1–3 (NO) and 1–4 (NC)!',
-    pins: ['CRA coil: 2–10', 'CRA Pole 1 NO: 1–3', 'CRA Pole 1 NC: 1–4']
+    pins: ['CRA Pole 1 NO: 1–3', 'CRA Pole 1 NC: 1–4']
   },
   {
     t: '7. Final check · Full mode & master-kill audit',
@@ -2788,7 +2786,7 @@ const DRAW_STEPS = [
         <li><b>SW3 OPEN</b> → switched bus goes dead → <b>CRA, Red, and Green ALL turn OFF</b>.</li>
       </ul>`,
     tip: 'Only 1 pole of CRA is needed! Next, wire this exact diagram cleanly on the 3D bench.',
-    pins: ['CRA coil: 2–10', 'CRA Pole 1 NO: 1–3', 'CRA Pole 1 NC: 1–4']
+    pins: ['CRA Pole 1 NO: 1–3', 'CRA Pole 1 NC: 1–4']
   }
 ];
 
@@ -2906,7 +2904,6 @@ function progressiveLadderSVG(stepIdx){
         <line x1="276" y1="52" x2="303" y2="52"/>
         <circle cx="318" cy="52" r="15" class="node"/>
         <text x="318" y="52.5" class="lbl" font-weight="700" text-anchor="middle" dominant-baseline="central">CRA</text>
-        <text x="294" y="44" class="pin">2</text><text x="336" y="44" class="pin">10</text>
         <line x1="333" y1="52" x2="358" y2="52"/>
       </g>
     </g>
@@ -2972,7 +2969,6 @@ function renderDrawWalkthrough(){
     return `<span class="pinchip${isNew?' used':isNow?' done':''}">${label}</span>`;
   };
   const craChips = [
-    ['CRA coil: 2–10', 'Coil 2–10'],
     ['CRA Pole 1 NO: 1–3', 'Pole 1 NO (1–3)'],
     ['CRA Pole 1 NC: 1–4', 'Pole 1 NC (1–4)']
   ].map(([k, l]) => mkChip(k, l)).join('');
