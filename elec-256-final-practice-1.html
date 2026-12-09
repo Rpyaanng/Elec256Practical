@@ -1774,7 +1774,19 @@ function gradePartA(){
 }
 
 // ================= live animated ladder diagram SVG =================
+function paPins(slotId, d1, d2){
+  if(S.mode === 'exam' || S.mode === 'free'){
+    const sl = PART_A_SLOTS.find(s => s.id === slotId);
+    const c = paParse(S.partAAns[slotId]);
+    if(c && sl && sl.want && c.dev === sl.want.dev && c.type === sl.want.type) return [c.p1, c.p2];
+  }
+  return [d1, d2];
+}
 function ladderSVG(){
+  const [s1, s2] = paPins('r1_seal', '1', '3');
+  const [r2a, r2b] = paPins('r2_con', '6', '5');
+  const [r3a, r3b] = paPins('r3_con', '11', '9');
+  const [r4a, r4b] = paPins('r4_con', '1', '3');
   return `<svg class="schem" id="liveSchem" viewBox="-4 0 332 228" role="img" aria-label="Practice Exam 1 Ladder Diagram">
     <style>
       .w{stroke:#222830;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s,stroke-width .15s}
@@ -1821,7 +1833,7 @@ function ladderSVG(){
     <line x1="114" y1="54" x2="114" y2="70" class="w"/>
     <line x1="126" y1="54" x2="126" y2="70" class="w"/>
     <polyline id="sv_sealR" points="126,62 148,62 148,36" class="w"/>
-    <text x="104" y="56" class="pin">1</text><text x="129" y="56" class="pin">3</text>
+    <text x="111" y="56" class="pin" text-anchor="end">${s1}</text><text x="129" y="56" class="pin">${s2}</text>
     <text x="111" y="79" class="pin">CR1</text>
     <!-- Wire to CR1 coil -->
     <line id="sv_r1c" x1="136" y1="36" x2="254" y2="36" class="w"/>
@@ -1834,7 +1846,7 @@ function ladderSVG(){
     <line x1="64" y1="94" x2="64" y2="110" class="w"/>
     <line x1="76" y1="94" x2="76" y2="110" class="w"/>
     <line x1="62" y1="110" x2="78" y2="94" class="w"/>
-    <text x="58" y="96" class="pin" text-anchor="end">6</text><text x="82" y="96" class="pin">5</text>
+    <text x="58" y="96" class="pin" text-anchor="end">${r2a}</text><text x="82" y="96" class="pin">${r2b}</text>
     <text x="61" y="120" class="pin">CR1</text>
     <line id="sv_r2b" x1="76" y1="102" x2="256" y2="102" class="w"/>
     <circle id="sv_r1" cx="268" cy="102" r="11" class="dev"/>
@@ -1849,7 +1861,7 @@ function ladderSVG(){
     <line id="sv_r3a" x1="20" y1="154" x2="64" y2="154" class="w"/>
     <line x1="64" y1="146" x2="64" y2="162" class="w"/>
     <line x1="76" y1="146" x2="76" y2="162" class="w"/>
-    <text x="48" y="148" class="pin">11</text><text x="79" y="148" class="pin">9</text>
+    <text x="61" y="148" class="pin" text-anchor="end">${r3a}</text><text x="79" y="148" class="pin">${r3b}</text>
     <text x="61" y="172" class="pin">CR1</text>
     <line id="sv_r3b" x1="76" y1="154" x2="256" y2="154" class="w"/>
     <circle id="sv_g1" cx="268" cy="154" r="11" class="dev"/>
@@ -1870,7 +1882,7 @@ function ladderSVG(){
     <line id="sv_r4a" x1="20" y1="208" x2="64" y2="208" class="w"/>
     <line x1="64" y1="200" x2="64" y2="216" class="w"/>
     <line x1="76" y1="200" x2="76" y2="216" class="w"/>
-    <text x="53" y="202" class="pin">1</text><text x="79" y="202" class="pin">3</text>
+    <text x="61" y="202" class="pin" text-anchor="end">${r4a}</text><text x="79" y="202" class="pin">${r4b}</text>
     <text x="61" y="224" class="pin">CR2</text>
     <line id="sv_r4b" x1="76" y1="208" x2="256" y2="208" class="w"/>
     <circle id="sv_g2" cx="268" cy="208" r="11" class="dev"/>
@@ -2306,7 +2318,7 @@ function renderGuide(){
       <h2>${titles[S.stage]}</h2>
       ${txt}
     </div>`;
-    if(S.stage === 1) h += `<div class="sec"><div class="lbl">Ladder Diagram <span class="r">Wire from this</span></div>${ladderSVG()}<p class="small muted" style="margin:4px 0 0">Contact pin numbers are an example. Any free pole of the same NO/NC type works.</p></div>`;
+    if(S.stage === 1) h += `<div class="sec"><div class="lbl">Ladder Diagram <span class="r">Wire from this</span></div>${ladderSVG()}<p class="small muted" style="margin:4px 0 0">Shows your Part A pin numbers. Any valid pole of the same NO/NC type works.</p></div>`;
     h += `<div class="sec"><div class="lbl">Control Scenario</div><div class="spec"><ol>
       <li>Stop/Start station energizes <b>CR1</b> (with seal-in).</li>
       <li>When <b>CR1</b> is OFF, both red pilot lights are ON.</li>
