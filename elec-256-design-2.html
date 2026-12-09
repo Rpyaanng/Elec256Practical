@@ -244,6 +244,12 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .palopt:hover{border-color:#2563eb;background:#f3f7ff}
 .palopt.picked{border-color:#2563eb;background:#e8f0ff;box-shadow:0 0 0 2px rgba(37,99,235,.22)}
 .palopt svg{width:76px;height:38px;display:block}
+.polerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}
+.polechip{font-family:var(--f-mono);font-size:12.5px;font-weight:600;border:1.5px solid #cbd2d9;border-radius:5px;background:var(--paper);padding:5px 12px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:baseline;gap:6px;transition:all .12s}
+.polechip:hover{border-color:#2563eb;background:#f3f7ff}
+.polechip.picked{border-color:#2563eb;background:#e8f0ff;box-shadow:0 0 0 2px rgba(37,99,235,.22)}
+.polechip.inuse{color:var(--muted);border-style:dashed}
+.polechip small{font-size:10px;font-weight:500;color:var(--muted)}
 .palopt span{font-family:var(--f-mono);font-size:11.5px;line-height:1.25;font-weight:600;color:var(--ink)}
 .paslot{cursor:pointer}
 .paslot .sbg{fill:#fff;stroke:#9aa4ad;stroke-width:1.4;stroke-dasharray:3 2;transition:all .12s}
@@ -1528,7 +1534,7 @@ const PART_A_SLOTS = [
       {k:'Green light', sym:'lampG', txt:'Green Light (G)'},
       {k:'CR2 Coil',  sym:'coil', dev:'CR2', txt:'CR2 Coil'}
     ], ans:'CRA Coil'},
-  {id:'r2_con',  group:3, x:136, y:168, w:56, h:34, label:'Contact powering the energized pilot light',
+  {id:'r2_con',  group:3, rail:'after_sw3', x:136, y:168, w:56, h:34, label:'Contact powering the energized pilot light',
     opts:[
       {k:'CRA NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CRA', txt:'CRA NO (1–3)'},
       {k:'CRA NC (1–4)', sym:'c_nc', p1:'1', p2:'4', dev:'CRA', txt:'CRA NC (1–4)'},
@@ -1542,7 +1548,7 @@ const PART_A_SLOTS = [
       {k:'CRA Coil',  sym:'coil', dev:'CRA', txt:'CRA Coil'},
       {k:'2 Red lights',sym:'lampsR_p', txt:'2 Red (parallel)'}
     ], ans:'Red light'},
-  {id:'r3_con',  group:4, x:136, y:236, w:56, h:34, label:'Contact powering the Green light (CRA OFF)',
+  {id:'r3_con',  group:4, rail:'after_sw3', x:136, y:236, w:56, h:34, label:'Contact powering the Green light (CRA OFF)',
     opts:[
       {k:'CRA NC (1–4)', sym:'c_nc', p1:'1', p2:'4', dev:'CRA', txt:'CRA NC (1–4)'},
       {k:'CRA NO (1–3)', sym:'c_no', p1:'1', p2:'3', dev:'CRA', txt:'CRA NO (1–3)'},
@@ -1550,6 +1556,55 @@ const PART_A_SLOTS = [
       {k:'SW3 (Maint.)', sym:'sw_maint', txt:'SW3 (Maintained)'}
     ], ans:'CRA NC (1–4)'}
 ];
+
+// ---- Flexible KRPA pins: any valid pole (including shared Form-C COM on same rail) earns the mark ----
+const PA_POLES = {NO:[['1','3'],['6','7'],['11','9']], NC:[['1','4'],['6','5'],['11','8']]};
+const paParse = k => { const m = /^(CR[A\d]) (NO|NC) \((\d+)–(\d+)\)$/.exec(k || ''); return m ? {dev:m[1], type:m[2], p1:m[3], p2:m[4]} : null; };
+const paKey = (dev, type, p1, p2) => `${dev} ${type} (${p1}–${p2})`;
+const paContactOpt = (dev, type, p1, p2) => ({k: paKey(dev, type, p1, p2), sym: type === 'NO' ? 'c_no' : 'c_nc', p1, p2, dev, txt: `${dev} ${type} contact`, contact: `${dev} ${type}`});
+PART_A_SLOTS.forEach(sl => {
+  const want = paParse(sl.ans);
+  if(!want) return;
+  sl.want = want;
+  sl.ansTxt = `${want.dev} ${want.type} contact (any valid pole: ${PA_POLES[want.type].map(p => p.join('–')).join(', ')})`;
+  const seen = new Set(), opts = [];
+  for(const o of sl.opts){
+    const c = paParse(o.k);
+    if(!c){ opts.push(o); continue; }
+    if(seen.has(c.dev + ' ' + c.type)) continue;
+    seen.add(c.dev + ' ' + c.type);
+    opts.push(paContactOpt(c.dev, c.type, c.p1, c.p2));
+  }
+  for(const id of ['CRA NO', 'CRA NC', 'CR2 NO', 'CR2 NC']){
+    if(opts.length >= sl.opts.length) break;
+    if(seen.has(id)) continue;
+    seen.add(id);
+    const [dev, type] = id.split(' ');
+    opts.push(paContactOpt(dev, type, ...PA_POLES[type][0]));
+  }
+  sl.opts = opts;
+});
+function paOpt(sl, key){
+  if(!key) return null;
+  const c = paParse(key);
+  return c ? paContactOpt(c.dev, c.type, c.p1, c.p2) : (sl.opts.find(o => o.k === key) || null);
+}
+function paPoleStatus(curSlot, dev, type, comPin){
+  let sharedWith = null;
+  for(const sl of PART_A_SLOTS){
+    if(sl.id === curSlot.id) continue;
+    const c = paParse(S.partAAns[sl.id]);
+    if(!c || c.dev !== dev || c.p1 !== comPin) continue;
+    if(c.type === type){
+      return {status:'conflict', reason:`${dev} ${type} (${c.p1}–${c.p2}) is already used by "${sl.label}"`};
+    }
+    if(sl.rail !== curSlot.rail){
+      return {status:'conflict', reason:`${dev} pole ${comPin} COM is on a different wire ("${sl.label}") — can't share COM across switches`};
+    }
+    sharedWith = sl.label;
+  }
+  return sharedWith ? {status:'shared', reason:`Shares ${dev} COM pin ${comPin} (Form-C) with "${sharedWith}"`} : {status:'free', reason:''};
+}
 
 function drawMiniSym(opt, cx, cy, isMini=false){
   const col = isMini ? '#1b2127' : '#1d4ed8';
@@ -1645,12 +1700,28 @@ function drawMiniSym(opt, cx, cy, isMini=false){
 }
 
 function gradePartA(){
-  const marks = {};
+  const marks = {}, why = {}, poleUsers = {};
   const items = [];
   let correct = 0;
   for(const sl of PART_A_SLOTS){
     const val = S.partAAns[sl.id] || '';
-    const ok = val === sl.ans;
+    let ok = val === sl.ans;
+    if(sl.want){
+      const c = paParse(val);
+      ok = !!c && c.dev === sl.want.dev && c.type === sl.want.type;
+      if(c){
+        const pk = c.dev + ':' + c.p1;
+        const prev = (poleUsers[pk] || []).find(u => u.c.type === c.type || u.slot.rail !== sl.rail);
+        if(prev){
+          ok = false;
+          why[sl.id] = prev.c.type === c.type
+            ? `${c.dev} ${c.type} (${c.p1}–${c.p2}) is already used by "${prev.slot.label}" — use a free pole`
+            : `${c.dev} pole ${c.p1} COM is already on a different wire ("${prev.slot.label}") — use a free pole`;
+        } else {
+          (poleUsers[pk] = poleUsers[pk] || []).push({slot: sl, c});
+        }
+      }
+    }
     marks[sl.id] = ok;
     if(ok) correct++;
   }
@@ -1666,7 +1737,7 @@ function gradePartA(){
     const okCnt = sls.filter(s => marks[s.id]).length;
     const pts = okCnt * 2.5;
     const max = sls.length * 2.5;
-    const bad = sls.filter(s => !marks[s.id]).map(s => `${s.label} → ${s.ans}`);
+    const bad = sls.filter(s => !marks[s.id]).map(s => `${s.label} → ${why[s.id] || s.ansTxt || s.ans}`);
     items.push({
       label: gr.name, pts, max,
       note: bad.length ? `${okCnt}/${sls.length} correct. Review: ${bad.join('; ')}.` : 'All symbols & KRPA pin numbers correct.'
@@ -2257,7 +2328,7 @@ let partASel = 'r1_sw3';
 function partADiagramSVG(){
   const slotMarkup = PART_A_SLOTS.map(sl => {
     const pickedKey = S.partAAns[sl.id];
-    const opt = pickedKey ? sl.opts.find(o => o.k === pickedKey) : null;
+    const opt = paOpt(sl, pickedKey);
     const isSel = partASel === sl.id;
     const cls = `paslot${isSel?' sel':''}${opt?' filled':''}`;
     const inner = opt
@@ -2312,8 +2383,16 @@ function renderPartAOverlay(){
   ).join('');
 
   const curVal = S.partAAns[curSlot.id] || '';
+  const curC = paParse(curVal);
+  const poleHtml = curC ? `<div class="polerow"><span class="small muted">${curC.dev} ${curC.type} pins (any valid pole):</span>${PA_POLES[curC.type].map(([a, b]) => {
+      const k = paKey(curC.dev, curC.type, a, b), st = paPoleStatus(curSlot, curC.dev, curC.type, a);
+      const inUse = st.status === 'conflict', shared = st.status === 'shared';
+      const badge = inUse ? '<small>in use</small>' : shared ? '<small>shared</small>' : '';
+      const tip = st.reason ? ` title="${st.reason.replace(/"/g, '&quot;')}"` : '';
+      return `<button class="polechip${curVal===k?' picked':''}${inUse?' inuse':''}" data-pole="${k}"${tip}>${a}–${b}${badge}</button>`;
+    }).join('')}</div>` : '';
   const palHtml = curSlot.opts.map(opt => `
-    <button class="palopt${curVal===opt.k?' picked':''}" data-pick="${opt.k}">
+    <button class="palopt${(curVal===opt.k || (opt.contact && curC && opt.contact===curC.dev+' '+curC.type))?' picked':''}" data-pick="${opt.k}">
       <svg viewBox="0 0 76 38">${drawMiniSym(opt, 38, 19, true)}</svg>
       <span>${opt.txt}</span>
     </button>
@@ -2355,6 +2434,7 @@ function renderPartAOverlay(){
             <span class="small muted">Pick a symbol to place it on the diagram</span>
           </div>
           <div class="palgrid">${palHtml}</div>
+        ${poleHtml}
         </div>
       </div>
     </div>
@@ -2369,7 +2449,30 @@ function renderPartAOverlay(){
   });
   $('partASheet').querySelectorAll('[data-pick]').forEach(b => {
     b.onclick = () => {
+      const pickOpt = curSlot.opts.find(o => o.k === b.dataset.pick);
+      if(pickOpt && pickOpt.contact){
+        const [dev, type] = pickOpt.contact.split(' ');
+        const cur = paParse(S.partAAns[curSlot.id]);
+        const free = PA_POLES[type].find(([a]) => paPoleStatus(curSlot, dev, type, a).status === 'free');
+        const valid = PA_POLES[type].find(([a]) => paPoleStatus(curSlot, dev, type, a).status !== 'conflict');
+        const defSt = paPoleStatus(curSlot, dev, type, pickOpt.p1).status;
+        const pins = (cur && cur.dev === dev && cur.type === type) ? [cur.p1, cur.p2]
+          : defSt === 'free' ? [pickOpt.p1, pickOpt.p2] : (free || valid || [pickOpt.p1, pickOpt.p2]);
+        S.partAAns[curSlot.id] = paKey(dev, type, pins[0], pins[1]);
+        renderPartAOverlay();
+        return;
+      }
       S.partAAns[curSlot.id] = b.dataset.pick;
+      const curIdx = PART_A_SLOTS.findIndex(sl => sl.id === curSlot.id);
+      const nextEmpty = PART_A_SLOTS.slice(curIdx + 1).find(sl => !S.partAAns[sl.id])
+        || PART_A_SLOTS.find(sl => !S.partAAns[sl.id]);
+      if(nextEmpty) partASel = nextEmpty.id;
+      renderPartAOverlay();
+    };
+  });
+  $('partASheet').querySelectorAll('[data-pole]').forEach(b => {
+    b.onclick = () => {
+      S.partAAns[curSlot.id] = b.dataset.pole;
       const curIdx = PART_A_SLOTS.findIndex(sl => sl.id === curSlot.id);
       const nextEmpty = PART_A_SLOTS.slice(curIdx + 1).find(sl => !S.partAAns[sl.id])
         || PART_A_SLOTS.find(sl => !S.partAAns[sl.id]);
