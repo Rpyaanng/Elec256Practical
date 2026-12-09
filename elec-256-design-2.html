@@ -404,7 +404,7 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
           <ul>
             <li>Part A: Ladder diagram &amp; pin numbers (/20)</li>
             <li>Part B: Practical wiring (/20, 2 attempts)</li>
-            <li>Do not energize — instructor runs automated 8-point bench test</li>
+            <li>Test live anytime — instructor runs automated 8-point bench test</li>
           </ul>
         </button>
         <button class="choice" id="goSandbox">
@@ -472,7 +472,7 @@ const S = {
   // tutorial / exam
   stage: 0, step: 0,
   scores: [null, null], details: [null, null], deductions: [],
-  wireAttempts: 0, wirePassed: false, energizedEarly: false,
+  wireAttempts: 0, wirePassed: false,
   partAAns: {}, partAMarks: {},
   testChecklist: {offGreen:false, handOn:false, handFs2Open:false, autoWait:false, autoOn:false, sw3Kill:false},
   lastFb: null, fbTitle: '',
@@ -1480,10 +1480,9 @@ function gradePractical(){
   if(!colorsOk) safetyItems.push('supply leads must be red on +24V and black on −0V');
   if(stackBad.length) safetyItems.push(`>2 plugs stacked on ${stackBad.map(id => JMAP[id].label).join(', ')}`);
   if(S.leads.length === 0) safetyItems.push('no leads wired');
-  if(S.mode === 'exam' && S.energizedEarly) safetyItems.push('circuit was energized before instructor testing');
   const safetyOk = safetyItems.length === 0;
   addT('8. Wiring & safety checklist', safetyOk,
-    safetyOk ? 'Red/+24V & Black/−0V supply leads, ≤2 plugs per jack, safe unpowered build.'
+    safetyOk ? 'Red/+24V & Black/−0V supply leads, ≤2 plugs per jack.'
       : 'Issues: ' + safetyItems.join('; ') + '.', 3, 3);
 
   const score = tests.reduce((s, t) => s + t.pts, 0);
@@ -1894,7 +1893,7 @@ const PSTEPS = [
     t: 'Meet the H.O.A. relay bench',
     body: () => `<p>Drag to orbit, scroll to zoom, and use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (<kbd>Q</kbd>/<kbd>E</kbd> down/up) or the <b>Bench / Switches / Relays / Lights</b> view buttons in the top bar.</p>
       <p><b>Left panel:</b> <b>SS1</b> as your 3-position <b>H.O.A.</b> selector, <b>SS2</b> (2nd 3-position selector) used as your N.O. pressure switch <b>PS4</b> (OFF = open, AUTO = closed), <b>SS3</b> as maintained switch <b>SW3</b> (starts CLOSED), and <b>SS4</b> as N.C. float switch <b>FS2</b> (starts CLOSED).<br>
-      <b>Middle:</b> 24V DC power supply (keep it <b>OFF</b> while wiring!).<br>
+      <b>Middle:</b> 24V DC power supply (toggle <b>ON</b> anytime to test your wiring).<br>
       <b>Right console:</b> Control Relay <b>CRA (CR1)</b> and the 24V LED pilot lights (Green &amp; Red).</p>
       <p class="hint">Keys: <kbd>1</kbd>–<kbd>5</kbd> lead colour, <kbd>L</kbd> lead tool, <kbd>X</kbd> remove tool, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo, <kbd>Esc</kbd> cancel.</p>`,
     next: true
@@ -1924,7 +1923,7 @@ const PSTEPS = [
       {color:'#9333ea', text:'<b>FS2 right</b> → <b>CRA Coil + (red pin 2)</b>', jacks:['SS4_b','CR1_+'], svg:['sv_cra_in']},
       {color:'#4f46e5', text:'<b>Black lead:</b> <b>CRA Coil − (pin 10)</b> → <b>Supply −0V</b>', jacks:['CR1_-','PS-'], svg:['sv_l2_cra'], done:()=>same('CR1_-','PS-')&&S.leads.filter(L=>L.a==='PS-'||L.b==='PS-').every(L=>L.color==='black')}
     ],
-    body(){ return `<p>Keep the supply <b>OFF</b>. Wire the main top path left → right: master switch <b>SW3</b> → <b>H.O.A. (HAND)</b> → <b>FS2</b> → <b>CRA</b> coil:</p>${renderSections(this.sections)}<p class="hint">Supply leads must be <b>red</b> on +24V and <b>black</b> on −0V.</p>`; },
+    body(){ return `<p>Wire the main top path left → right: master switch <b>SW3</b> → <b>H.O.A. (HAND)</b> → <b>FS2</b> → <b>CRA</b> coil:</p>${renderSections(this.sections)}<p class="hint">Supply leads must be <b>red</b> on +24V and <b>black</b> on −0V.</p>`; },
     done: () => {
       const plusOk = S.leads.filter(L => L.a==='PS+' || L.b==='PS+').every(L => L.color==='red');
       const minusOk = S.leads.filter(L => L.a==='PS-' || L.b==='PS-').every(L => L.color==='black');
@@ -2153,7 +2152,7 @@ function renderGuide(){
     const txt = S.stage === 0
       ? `<p>Complete the ladder diagram worksheet before wiring the bench.</p>
          <p class="hint">KRPA 11-pin poles: Pole 1 (1 COM, 3 NO, 4 NC), Pole 2 (6 COM, 7 NO, 5 NC), Pole 3 (11 COM, 9 NO, 8 NC).</p>`
-      : `<p>Build the circuit with banana leads. <b>Do NOT energize the power supply!</b> The instructor will energize and test the circuit.</p>
+      : `<p>Build the circuit with banana leads. You may energize the 24V supply to test as you wire, then call the instructor when ready.</p>
          <p class="hint">Attempt ${Math.min(S.wireAttempts+1, 2)} of 2. Red from +24V, black from −0V, ≤2 plugs per jack. Use <b>SS1 (H.O.A.)</b>, <b>SS3 (SW3)</b>, <b>SS4 (FS2)</b>, and <b>SS2 (as PS4)</b> with <b>CR1 (CRA)</b>.</p>`;
     h += `<div class="sec stepcard">
       <div class="stepno">STAGE ${S.stage+1} OF 2 · ${S.stage===0?'20 MARKS':'20 MARKS'}</div>
@@ -2243,7 +2242,7 @@ function renderDock(){
     $('partAOv').hidden = true;
     d.innerHTML = `<div class="sec">
       <div class="row" style="justify-content:space-between">
-        <p class="small muted" style="flex:1;min-width:200px">Keep the 24V supply <b>OFF</b>. When your wiring is ready, call the instructor to energize and run the 8-point test.</p>
+        <p class="small muted" style="flex:1;min-width:200px">You can energize the 24V supply to test your wiring. When ready, call the instructor to run the 8-point test.</p>
         <button class="btn primary" id="callInst">Call instructor · attempt ${Math.min(S.wireAttempts+1, 2)}/2</button>
       </div>
     </div>`;
@@ -2388,7 +2387,7 @@ function renderPartAOverlay(){
     S.fbTitle = `Part A marked · ${fmtPts(res.score)}/20`;
     S.stage = 1;
     $('partAOv').hidden = true;
-    toast(`Part A submitted: ${fmtPts(res.score)}/20. Now wire Part B (keep supply OFF!).`, res.score >= 16 ? 'good' : '');
+    toast(`Part A submitted: ${fmtPts(res.score)}/20. Now wire Part B on the 3D bench.`, res.score >= 16 ? 'good' : '');
     renderAll();
   };
   $('submitPartA').onclick = doSubmit;
@@ -2397,7 +2396,7 @@ function renderPartAOverlay(){
     S.details[0] = [{label:'Part A skipped', st:'info', pts:0, max:20, note:'Skipped straight to practical wiring.'}];
     S.stage = 1;
     $('partAOv').hidden = true;
-    toast('Skipped Part A — build your circuit on the 3D bench (keep supply OFF!).');
+    toast('Skipped Part A — build your circuit on the 3D bench.');
     renderAll();
   };
 }
@@ -2405,11 +2404,6 @@ function renderPartAOverlay(){
 function renderAll(){ renderPills(); renderGuide(); renderDock(); updateHud(); }
 
 function onCallInstructor(){
-  if(S.supply.on){
-    S.energizedEarly = true;
-    S.supply.on = false;
-    recompute();
-  }
   const res = gradePractical();
   S.wireAttempts++;
   S.lastFb = res.tests;
@@ -2541,14 +2535,6 @@ function clickJack(id){
 
 function toggleSupply(){
   if(!S.mode) return;
-  if(!S.supply.on && S.mode === 'exam' && S.stage === 1){
-    S.energizedEarly = true;
-    toast('Safety rule: Do NOT energize during Exam Part B! Call the instructor to test.', 'bad');
-    return;
-  }
-  if(!S.supply.on && S.mode === 'practice' && S.step < 6){
-    toast('Keep the 24V supply OFF while wiring! Energize on Step 7.', 'bad');
-  }
   S.supply.on = !S.supply.on;
   recompute();
 }
@@ -3076,7 +3062,7 @@ function start(mode){
     timerStart: {TR1:null, TR2:null}, timerCoil: {TR1:false, TR2:false},
     stage: 0, step: 0,
     scores: [null, null], details: [null, null], deductions: [],
-    wireAttempts: 0, wirePassed: false, energizedEarly: false,
+    wireAttempts: 0, wirePassed: false,
     partAAns: {}, partAMarks: {},
     testChecklist: {offGreen:false, handOn:false, handFs2Open:false, autoWait:false, autoOn:false, sw3Kill:false},
     lastFb: null, fbTitle: '',
